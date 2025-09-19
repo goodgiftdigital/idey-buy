@@ -69,6 +69,11 @@ export default {
 					'light-purple': '#D6BCFA',
 					'vivid-purple': '#8B5CF6',
 					gray: '#8E9196'
+				},
+				whatsapp: {
+					DEFAULT: 'hsl(var(--whatsapp))',
+					light: 'hsl(var(--whatsapp-light))',
+					dark: 'hsl(var(--whatsapp-dark))'
 				}
 			},
 			borderRadius: {
