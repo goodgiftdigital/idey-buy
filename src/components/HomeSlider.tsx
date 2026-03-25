@@ -38,7 +38,7 @@ const HomeSlider = () => {
 
   if (sliders.length === 0) {
     return (
-      <div className="mx-4 mt-4 rounded-xl bg-gradient-to-r from-primary to-primary/80 p-6 text-primary-foreground">
+      <div className="mx-4 mt-4 rounded-xl bg-gradient-to-r from-primary to-accent p-6 text-white">
         <h2 className="text-lg font-bold">🔥 Welcome to I Dey Buy WhatsApp</h2>
         <p className="text-sm opacity-90 mt-1">Buy & sell WhatsApp groups. List yours today!</p>
       </div>
@@ -48,12 +48,13 @@ const HomeSlider = () => {
   const slide = sliders[current];
 
   return (
-    <div className="relative mx-4 mt-4 rounded-xl overflow-hidden h-40">
+    <div className="relative mx-4 mt-4 rounded-xl overflow-hidden h-40 shadow-lg">
       <img
         src={slide.image_url}
         alt={slide.title}
         className="w-full h-full object-cover"
         onClick={() => slide.link && window.open(slide.link, "_blank")}
+        loading="lazy"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex flex-col justify-end p-4">
         <h3 className="text-white font-bold text-sm">{slide.title}</h3>
@@ -76,7 +77,7 @@ const HomeSlider = () => {
           </button>
           <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
             {sliders.map((_, i) => (
-              <div key={i} className={`w-1.5 h-1.5 rounded-full ${i === current ? "bg-white" : "bg-white/40"}`} />
+              <div key={i} className={`w-2 h-2 rounded-full transition-colors ${i === current ? "bg-accent" : "bg-white/40"}`} />
             ))}
           </div>
         </>
