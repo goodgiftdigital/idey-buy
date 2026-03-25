@@ -9,7 +9,7 @@ const GGDAd = () => {
     const u = "https://ffxpsfogmxjterorefrf.supabase.co/functions/v1/serve-ads";
     let ads: any[] = [];
     let i = 0;
-    let interval: NodeJS.Timer;
+    let interval: ReturnType<typeof setInterval>;
 
     const track = (id: string, tp: string) => {
       fetch(u, {
