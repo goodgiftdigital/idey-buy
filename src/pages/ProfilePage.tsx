@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/use-toast";
 import ListingCard from "@/components/ListingCard";
-import { LogOut, Edit, Wallet, Star } from "lucide-react";
+import { LogOut, Edit, Wallet, Star, Trash2, Pencil } from "lucide-react";
 
 const ProfilePage = () => {
   const { user, profile, creditBalance, signOut, refreshProfile, refreshCredits, isAdmin } = useAuth();
@@ -54,17 +54,23 @@ const ProfilePage = () => {
     setFeaturingId(listingId);
     const until = new Date();
     until.setDate(until.getDate() + featureDays);
-
     await supabase.from("group_listings").update({ is_featured: true, featured_until: until.toISOString() }).eq("id", listingId);
     await supabase.from("profiles").update({ credit_balance: creditBalance - featureCost }).eq("id", user.id);
     await supabase.from("credit_transactions").insert({
       user_id: user.id, amount: -featureCost, type: "spend", description: "Featured a listing",
     });
-
     await refreshCredits();
     toast({ title: "Listing featured! 🌟", description: `Featured for ${featureDays} days. All users notified!` });
     setFeaturingId(null);
-    setMyListings((prev) => prev.map((l) => l.id === listingId ? { ...l, is_featured: true, featured_until: until.toISOString() } : l));
+    setMyListings((prev) => prev.map((l) => l.id === listingId ? { ...l, is_featured: true } : l));
+  };
+
+  const handleDelete = async (listingId: string) => {
+    if (!confirm("Are you sure you want to delete this listing?")) return;
+    const { error } = await supabase.from("group_listings").delete().eq("id", listingId).eq("owner_id", user!.id);
+    if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
+    setMyListings((prev) => prev.filter((l) => l.id !== listingId));
+    toast({ title: "Listing deleted" });
   };
 
   const handleLogout = async () => {
@@ -78,13 +84,13 @@ const ProfilePage = () => {
       <div className="p-4 space-y-4">
         <Card className="p-4">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-14 h-14 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xl">
+            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-xl">
               {(profile?.username || "U")[0].toUpperCase()}
             </div>
             <div className="flex-1">
               <h2 className="font-bold">{profile?.username || "User"}</h2>
               <p className="text-xs text-muted-foreground">{user?.email}</p>
-              <div className="flex items-center gap-1 text-xs text-primary mt-1">
+              <div className="flex items-center gap-1 text-xs text-accent mt-1 font-bold">
                 <Wallet size={12} /> {creditBalance} credits
               </div>
             </div>
@@ -113,7 +119,7 @@ const ProfilePage = () => {
         </Card>
 
         {isAdmin && (
-          <Button variant="outline" className="w-full" onClick={() => navigate("/admin")}>
+          <Button variant="outline" className="w-full border-accent text-accent" onClick={() => navigate("/admin")}>
             🛡️ Admin Dashboard
           </Button>
         )}
@@ -129,18 +135,19 @@ const ProfilePage = () => {
             {myListings.map((l) => (
               <div key={l.id}>
                 <ListingCard listing={l} />
-                {!l.is_featured && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="w-full mt-1 text-xs"
-                    onClick={() => handleFeature(l.id)}
-                    disabled={featuringId === l.id}
-                  >
-                    <Star size={12} className="mr-1" />
-                    Feature ({featureCost} credits) — {featureDays} days + notify all users
+                <div className="flex gap-2 mt-1">
+                  <Button size="sm" variant="outline" className="flex-1 text-xs" onClick={() => navigate(`/edit-listing/${l.id}`)}>
+                    <Pencil size={12} className="mr-1" /> Edit
                   </Button>
-                )}
+                  <Button size="sm" variant="destructive" className="text-xs" onClick={() => handleDelete(l.id)}>
+                    <Trash2 size={12} />
+                  </Button>
+                  {!l.is_featured && (
+                    <Button size="sm" variant="outline" className="flex-1 text-xs border-accent text-accent" onClick={() => handleFeature(l.id)} disabled={featuringId === l.id}>
+                      <Star size={12} className="mr-1" /> Feature ({featureCost}cr)
+                    </Button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
