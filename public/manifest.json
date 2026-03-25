@@ -1,0 +1,22 @@
+{
+  "name": "I Dey Buy WhatsApp",
+  "short_name": "I Dey Buy",
+  "description": "Buy & Sell WhatsApp Groups in Lagos",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1B8C4E",
+  "theme_color": "#1B8C4E",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

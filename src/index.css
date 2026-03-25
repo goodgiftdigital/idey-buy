@@ -5,75 +5,85 @@
 
 @layer base {
   :root {
-    --background: 240 33% 99%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 40 20% 98%;
+    --foreground: 222 47% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 222 47% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 222 47% 11%;
 
-    --primary: 134 61% 41%;
+    --primary: 142 71% 35%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 240 10% 94%;
-    --secondary-foreground: 134 61% 41%;
+    --secondary: 40 30% 94%;
+    --secondary-foreground: 142 71% 35%;
 
-    --muted: 240 10% 94%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 40 20% 94%;
+    --muted-foreground: 220 9% 46%;
 
-    --accent: 134 61% 96%;
-    --accent-foreground: 134 61% 41%;
+    --accent: 43 96% 56%;
+    --accent-foreground: 222 47% 11%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 134 61% 41%;
+    --border: 40 20% 88%;
+    --input: 40 20% 88%;
+    --ring: 142 71% 35%;
 
-    --whatsapp: 134 61% 41%;
-    --whatsapp-light: 134 61% 96%;
-    --whatsapp-dark: 134 61% 31%;
-    --gradient-whatsapp: linear-gradient(135deg, hsl(134 61% 41%), hsl(134 61% 31%));
-    --gradient-hero: linear-gradient(135deg, hsl(262 80% 75%), hsl(134 61% 41%));
+    --gold: 43 96% 56%;
+    --gold-dark: 38 92% 40%;
+    --gold-light: 43 96% 90%;
 
-    --radius: 0.5rem;
+    --whatsapp: 142 71% 35%;
+    --whatsapp-light: 142 71% 95%;
+    --whatsapp-dark: 142 71% 25%;
+
+    --gradient-gold: linear-gradient(135deg, hsl(43 96% 56%), hsl(38 92% 40%));
+    --gradient-hero: linear-gradient(135deg, hsl(142 71% 35%), hsl(43 96% 56%));
+    --shadow-gold: 0 8px 32px -8px hsl(43 96% 56% / 0.3);
+
+    --radius: 0.75rem;
   }
 
   .dark {
-    --background: 240 22% 12%;
-    --foreground: 210 40% 98%;
+    --background: 222 47% 8%;
+    --foreground: 40 20% 95%;
 
-    --card: 240 25% 15%;
-    --card-foreground: 210 40% 98%;
+    --card: 222 35% 12%;
+    --card-foreground: 40 20% 95%;
 
-    --popover: 240 25% 15%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 222 35% 12%;
+    --popover-foreground: 40 20% 95%;
 
-    --primary: 134 61% 41%;
+    --primary: 142 71% 40%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 240 22% 20%;
-    --secondary-foreground: 134 61% 80%;
+    --secondary: 222 30% 18%;
+    --secondary-foreground: 142 71% 70%;
 
-    --muted: 240 22% 20%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 222 30% 18%;
+    --muted-foreground: 220 9% 60%;
 
-    --accent: 134 40% 30%;
-    --accent-foreground: 134 70% 90%;
+    --accent: 43 96% 56%;
+    --accent-foreground: 222 47% 11%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 62% 30%;
+    --destructive-foreground: 0 0% 98%;
 
-    --border: 240 22% 25%;
-    --input: 240 22% 25%;
-    --ring: 134 61% 41%;
+    --border: 222 30% 22%;
+    --input: 222 30% 22%;
+    --ring: 142 71% 40%;
 
-    --whatsapp: 134 61% 41%;
-    --whatsapp-light: 134 61% 20%;
-    --whatsapp-dark: 134 61% 31%;
+    --gold: 43 96% 56%;
+    --gold-dark: 38 92% 40%;
+    --gold-light: 43 50% 25%;
+
+    --whatsapp: 142 71% 40%;
+    --whatsapp-light: 142 71% 15%;
+    --whatsapp-dark: 142 71% 25%;
   }
 }
 
@@ -81,18 +91,33 @@
   * {
     @apply border-border;
   }
-
   body {
     @apply bg-background text-foreground;
   }
 }
 
-@layer components {
-  .ad-script-text {
-    @apply font-mono text-sm leading-relaxed whitespace-pre-wrap;
+@layer utilities {
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
   }
-  
-  .ad-script-section {
-    @apply font-semibold uppercase text-btv-vivid-purple;
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
+}
+
+/* Splash screen */
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, hsl(142 71% 35%), hsl(43 96% 56%));
+  animation: splash-fade-out 0.5s ease-out 2.5s forwards;
+}
+@keyframes splash-fade-out {
+  to { opacity: 0; pointer-events: none; }
 }
