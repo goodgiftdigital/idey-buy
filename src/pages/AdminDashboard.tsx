@@ -373,7 +373,30 @@ const AdminDashboard = () => {
 
           {/* SETTINGS TAB */}
           <TabsContent value="settings" className="space-y-4 mt-4">
-            <h3 className="font-bold text-sm">Platform Settings</h3>
+            <h3 className="font-bold text-sm">🎨 Site Template</h3>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { id: "lagos-gold", label: "Lagos Gold", colors: "from-[hsl(142,71%,35%)] to-[hsl(43,96%,56%)]", desc: "Gold & Green" },
+                { id: "naija-pride", label: "Naija Pride", colors: "from-[hsl(120,60%,30%)] via-white to-[hsl(120,60%,30%)]", desc: "Green-White-Green" },
+                { id: "midnight-dark", label: "Midnight Dark", colors: "from-[hsl(250,80%,65%)] to-[hsl(43,96%,56%)]", desc: "Purple & Gold" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => updateSetting("site_theme", t.id)}
+                  className={`rounded-xl border-2 p-3 text-center transition-all ${
+                    (settings["site_theme"] || "lagos-gold") === t.id
+                      ? "border-primary ring-2 ring-primary/30 shadow-lg"
+                      : "border-border hover:border-primary/50"
+                  }`}
+                >
+                  <div className={`h-8 rounded-lg bg-gradient-to-r ${t.colors} mb-2`} />
+                  <p className="font-bold text-[10px]">{t.label}</p>
+                  <p className="text-[8px] text-muted-foreground">{t.desc}</p>
+                </button>
+              ))}
+            </div>
+
+            <h3 className="font-bold text-sm mt-6">Platform Settings</h3>
             {[
               { key: "listing_credit_cost", label: "Listing Credit Cost", default: "2" },
               { key: "feature_credit_cost", label: "Feature Credit Cost", default: "5" },
