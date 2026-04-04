@@ -43,7 +43,6 @@ const HomePage = () => {
     setCategories(cats || []);
     setFeaturedListings(featured || []);
     setAllListings(listings.data || []);
-    setAdCreatorEnabled(adSetting?.value === "true");
     setLoading(false);
   };
 
