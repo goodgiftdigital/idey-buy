@@ -21,6 +21,7 @@ const AdminDashboard = () => {
   const [sliders, setSliders] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [userRoles, setUserRoles] = useState<any[]>([]);
+  const [platformAds, setPlatformAds] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [userSearch, setUserSearch] = useState("");
 
