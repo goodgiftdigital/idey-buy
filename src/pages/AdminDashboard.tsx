@@ -176,6 +176,25 @@ const AdminDashboard = () => {
   };
 
   const isUserAdmin = (userId: string) => userRoles.some((r) => r.user_id === userId && r.role === "admin");
+
+  const approveAd = async (adId: string) => {
+    await supabase.from("platform_ads").update({ status: "active", published_at: new Date().toISOString(), expires_at: new Date(Date.now() + (platformAds.find(a => a.id === adId)?.duration_days || 7) * 86400000).toISOString() }).eq("id", adId);
+    await supabase.functions.invoke("publish-ad", { body: { action: "publish", ad_id: adId } });
+    setPlatformAds(prev => prev.map(a => a.id === adId ? { ...a, status: "active" } : a));
+    toast({ title: "Ad approved & published! ✅" });
+  };
+
+  const rejectAd = async (adId: string) => {
+    await supabase.from("platform_ads").update({ status: "rejected" }).eq("id", adId);
+    setPlatformAds(prev => prev.map(a => a.id === adId ? { ...a, status: "rejected" } : a));
+    toast({ title: "Ad rejected" });
+  };
+
+  const deleteAd = async (adId: string) => {
+    await supabase.from("platform_ads").delete().eq("id", adId);
+    setPlatformAds(prev => prev.filter(a => a.id !== adId));
+    toast({ title: "Ad deleted" });
+  };
   const filteredUsers = users.filter((u) =>
     !userSearch || (u.username || "").toLowerCase().includes(userSearch.toLowerCase()) || u.id.includes(userSearch)
   );
