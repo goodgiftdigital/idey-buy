@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import TopBar from "@/components/TopBar";
-import BottomNav from "@/components/BottomNav";
+import ThemedTopBar from "@/components/themed/ThemedTopBar";
+import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
 import { Button } from "@/components/ui/button";
 import { formatDistanceToNow } from "date-fns";
 import { Bell, CheckCheck } from "lucide-react";
@@ -61,7 +61,7 @@ const Notifications = () => {
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <TopBar />
+      <ThemedTopBar />
       <div className="p-4">
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-xl font-bold">Notifications</h1>
@@ -98,7 +98,7 @@ const Notifications = () => {
           </div>
         )}
       </div>
-      <BottomNav />
+      <ThemedBottomNav />
     </div>
   );
 };

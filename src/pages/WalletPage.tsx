@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import TopBar from "@/components/TopBar";
-import BottomNav from "@/components/BottomNav";
+import ThemedTopBar from "@/components/themed/ThemedTopBar";
+import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Wallet, TrendingUp, TrendingDown, Gift, Share2, LogIn } from "lucide-react";
@@ -35,7 +35,7 @@ const WalletPage = () => {
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <TopBar />
+      <ThemedTopBar />
       <div className="p-4 space-y-4">
         <Card className="p-6 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground">
           <div className="flex items-center gap-3">
@@ -99,7 +99,7 @@ const WalletPage = () => {
           </div>
         )}
       </div>
-      <BottomNav />
+      <ThemedBottomNav />
     </div>
   );
 };

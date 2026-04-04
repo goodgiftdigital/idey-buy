@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import TopBar from "@/components/TopBar";
-import BottomNav from "@/components/BottomNav";
+import ThemedTopBar from "@/components/themed/ThemedTopBar";
+import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
 import { formatDistanceToNow } from "date-fns";
 
 const ChatList = () => {
@@ -40,7 +40,7 @@ const ChatList = () => {
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <TopBar />
+      <ThemedTopBar />
       <div className="p-4">
         <h1 className="text-xl font-bold mb-4">Messages</h1>
         {loading ? (
@@ -87,7 +87,7 @@ const ChatList = () => {
           </div>
         )}
       </div>
-      <BottomNav />
+      <ThemedBottomNav />
     </div>
   );
 };

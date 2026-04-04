@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import TopBar from "@/components/TopBar";
-import BottomNav from "@/components/BottomNav";
+import ThemedTopBar from "@/components/themed/ThemedTopBar";
+import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
@@ -96,12 +96,12 @@ const ListingDetail = () => {
     }
   };
 
-  if (loading) return <div className="min-h-screen bg-background"><TopBar /><div className="p-4 text-center">Loading...</div><BottomNav /></div>;
-  if (!listing) return <div className="min-h-screen bg-background"><TopBar /><div className="p-4 text-center">Listing not found</div><BottomNav /></div>;
+  if (loading) return <div className="min-h-screen bg-background"><ThemedTopBar /><div className="p-4 text-center">Loading...</div><ThemedBottomNav /></div>;
+  if (!listing) return <div className="min-h-screen bg-background"><ThemedTopBar /><div className="p-4 text-center">Listing not found</div><ThemedBottomNav /></div>;
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <TopBar />
+      <ThemedTopBar />
       
       <div className="relative">
         {listing.image_url ? (
@@ -163,7 +163,7 @@ const ListingDetail = () => {
         </div>
       </div>
 
-      <BottomNav />
+      <ThemedBottomNav />
     </div>
   );
 };

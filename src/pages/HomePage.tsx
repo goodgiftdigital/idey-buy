@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import TopBar from "@/components/TopBar";
-import BottomNav from "@/components/BottomNav";
+import ThemedTopBar from "@/components/themed/ThemedTopBar";
+import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
 import HomeSlider from "@/components/HomeSlider";
-import ListingCard from "@/components/ListingCard";
+import ThemedListingCard from "@/components/themed/ThemedListingCard";
 import GGDAd from "@/components/GGDAd";
 import GGDAdCreator from "@/components/GGDAdCreator";
 import { Badge } from "@/components/ui/badge";
@@ -55,7 +55,7 @@ const HomePage = () => {
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <TopBar />
+      <ThemedTopBar />
       <HomeSlider />
 
       {/* Categories */}
@@ -90,8 +90,8 @@ const HomePage = () => {
         <div className="px-4 mt-2">
           <h2 className="font-bold text-sm mb-2">🔥 Featured Groups</h2>
           <div className="grid grid-cols-2 gap-3">
-            {featuredListings.map((l) => (
-              <ListingCard key={l.id} listing={l} />
+             {featuredListings.map((l) => (
+              <ThemedListingCard key={l.id} listing={l} />
             ))}
           </div>
         </div>
@@ -116,7 +116,7 @@ const HomePage = () => {
         ) : (
           <div className="grid grid-cols-2 gap-3">
             {allListings.map((l) => (
-              <ListingCard key={l.id} listing={l} />
+              <ThemedListingCard key={l.id} listing={l} />
             ))}
           </div>
         )}
@@ -132,7 +132,7 @@ const HomePage = () => {
         </div>
       )}
 
-      <BottomNav />
+      <ThemedBottomNav />
     </div>
   );
 };
