@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import TopBar from "@/components/TopBar";
-import BottomNav from "@/components/BottomNav";
+import ThemedTopBar from "@/components/themed/ThemedTopBar";
+import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -91,11 +91,11 @@ const EditListing = () => {
     }
   };
 
-  if (fetching) return <div className="min-h-screen bg-background"><TopBar /><p className="text-center p-8">Loading...</p><BottomNav /></div>;
+  if (fetching) return <div className="min-h-screen bg-background"><ThemedTopBar /><p className="text-center p-8">Loading...</p><ThemedBottomNav /></div>;
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <TopBar />
+      <ThemedTopBar />
       <div className="p-4">
         <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-sm text-muted-foreground mb-3">
           <ArrowLeft size={16} /> Back
@@ -161,7 +161,7 @@ const EditListing = () => {
           </Button>
         </form>
       </div>
-      <BottomNav />
+      <ThemedBottomNav />
     </div>
   );
 };

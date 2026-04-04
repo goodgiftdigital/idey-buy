@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import TopBar from "@/components/TopBar";
-import BottomNav from "@/components/BottomNav";
+import ThemedTopBar from "@/components/themed/ThemedTopBar";
+import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,7 +46,7 @@ const WhatsAppTools = () => {
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <TopBar />
+      <ThemedTopBar />
       <div className="p-4">
         <h1 className="text-xl font-bold mb-1">WhatsApp Tools</h1>
         <p className="text-xs text-muted-foreground mb-4">Free tools for your WhatsApp business</p>
@@ -117,7 +117,7 @@ const WhatsAppTools = () => {
           </TabsContent>
         </Tabs>
       </div>
-      <BottomNav />
+      <ThemedBottomNav />
     </div>
   );
 };

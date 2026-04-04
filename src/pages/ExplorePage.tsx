@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import TopBar from "@/components/TopBar";
-import BottomNav from "@/components/BottomNav";
-import ListingCard from "@/components/ListingCard";
+import ThemedTopBar from "@/components/themed/ThemedTopBar";
+import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
+import ThemedListingCard from "@/components/themed/ThemedListingCard";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Search } from "lucide-react";
@@ -40,7 +40,7 @@ const ExplorePage = () => {
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <TopBar />
+      <ThemedTopBar />
       <div className="p-4 space-y-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
@@ -67,11 +67,11 @@ const ExplorePage = () => {
           <p className="text-center text-muted-foreground text-sm py-8">No groups found</p>
         ) : (
           <div className="grid grid-cols-2 gap-3">
-            {listings.map((l) => <ListingCard key={l.id} listing={l} />)}
+            {listings.map((l) => <ThemedListingCard key={l.id} listing={l} />)}
           </div>
         )}
       </div>
-      <BottomNav />
+      <ThemedBottomNav />
     </div>
   );
 };

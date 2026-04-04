@@ -2,14 +2,14 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import TopBar from "@/components/TopBar";
-import BottomNav from "@/components/BottomNav";
+import ThemedTopBar from "@/components/themed/ThemedTopBar";
+import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/use-toast";
-import ListingCard from "@/components/ListingCard";
+import ThemedListingCard from "@/components/themed/ThemedListingCard";
 import { LogOut, Edit, Wallet, Star, Trash2, Pencil } from "lucide-react";
 
 const ProfilePage = () => {
@@ -80,7 +80,7 @@ const ProfilePage = () => {
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <TopBar />
+      <ThemedTopBar />
       <div className="p-4 space-y-4">
         <Card className="p-4">
           <div className="flex items-center gap-3 mb-4">
@@ -134,7 +134,7 @@ const ProfilePage = () => {
           <div className="space-y-3">
             {myListings.map((l) => (
               <div key={l.id}>
-                <ListingCard listing={l} />
+                <ThemedListingCard listing={l} />
                 <div className="flex gap-2 mt-1">
                   <Button size="sm" variant="outline" className="flex-1 text-xs" onClick={() => navigate(`/edit-listing/${l.id}`)}>
                     <Pencil size={12} className="mr-1" /> Edit
@@ -157,7 +157,7 @@ const ProfilePage = () => {
           <LogOut size={16} className="mr-2" /> Sign Out
         </Button>
       </div>
-      <BottomNav />
+      <ThemedBottomNav />
     </div>
   );
 };
