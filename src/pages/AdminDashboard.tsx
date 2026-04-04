@@ -62,6 +62,7 @@ const AdminDashboard = () => {
       setSliders(sl || []);
       setCategories(cats || []);
       setUserRoles(roles || []);
+      setPlatformAds(pAds || []);
       setLoading(false);
     };
     load();
