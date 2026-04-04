@@ -7,7 +7,7 @@ import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
 import HomeSlider from "@/components/HomeSlider";
 import ThemedListingCard from "@/components/themed/ThemedListingCard";
 import GGDAd from "@/components/GGDAd";
-import GGDAdCreator from "@/components/GGDAdCreator";
+import { Megaphone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
