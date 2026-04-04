@@ -21,6 +21,7 @@ import Notifications from "./pages/Notifications";
 import ExplorePage from "./pages/ExplorePage";
 import AdminDashboard from "./pages/AdminDashboard";
 import WhatsAppToolsPage from "./pages/WhatsAppToolsPage";
+import CreateAdPage from "./pages/CreateAdPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
