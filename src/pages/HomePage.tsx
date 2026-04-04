@@ -32,13 +32,12 @@ const HomePage = () => {
 
   const fetchData = async () => {
     setLoading(true);
-    const [{ data: cats }, { data: featured }, listings, { data: adSetting }] = await Promise.all([
+    const [{ data: cats }, { data: featured }, listings] = await Promise.all([
       supabase.from("categories").select("*").order("name"),
       supabase.from("group_listings").select("*, categories(name, icon)").eq("is_featured", true).eq("status", "active").order("created_at", { ascending: false }).limit(6),
       selectedCategory
         ? supabase.from("group_listings").select("*, categories(name, icon)").eq("status", "active").eq("category_id", selectedCategory).order("created_at", { ascending: false })
         : supabase.from("group_listings").select("*, categories(name, icon)").eq("status", "active").order("created_at", { ascending: false }),
-      supabase.from("admin_settings").select("value").eq("key", "ad_creator_enabled").maybeSingle(),
     ]);
 
     setCategories(cats || []);
