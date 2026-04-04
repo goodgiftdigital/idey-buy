@@ -51,6 +51,7 @@ const App = () => (
             <Route path="/explore" element={<ExplorePage />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/tools" element={<WhatsAppToolsPage />} />
+            <Route path="/create-ad" element={<CreateAdPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </ThemeProvider>
