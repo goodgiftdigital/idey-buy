@@ -132,7 +132,7 @@ const HomePage = () => {
         </div>
       )}
 
-      <BottomNav />
+      <ThemedBottomNav />
     </div>
   );
 };
