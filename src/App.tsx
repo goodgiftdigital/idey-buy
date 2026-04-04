@@ -52,6 +52,7 @@ const App = () => (
             <Route path="/tools" element={<WhatsAppToolsPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+        </ThemeProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
