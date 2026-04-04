@@ -462,6 +462,32 @@ const AdminDashboard = () => {
               ))}
             </div>
 
+            <h3 className="font-bold text-sm mt-6">📢 GGD Ad Network</h3>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Label className="text-xs flex-1">GGD API Key</Label>
+                <Input
+                  className="w-40 text-xs"
+                  type="password"
+                  placeholder="Enter API key"
+                  value={settings["ggd_api_key"] ?? ""}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, ggd_api_key: e.target.value }))}
+                />
+                <Button size="sm" variant="outline" onClick={() => updateSetting("ggd_api_key", settings["ggd_api_key"] ?? "")}>Save</Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Label className="text-xs flex-1">Auto-Approve Ads</Label>
+                <Button
+                  size="sm"
+                  variant={settings["ad_auto_approve"] === "true" ? "default" : "outline"}
+                  onClick={() => updateSetting("ad_auto_approve", settings["ad_auto_approve"] === "true" ? "false" : "true")}
+                  className="text-xs"
+                >
+                  {settings["ad_auto_approve"] === "true" ? "ON ✅" : "OFF"}
+                </Button>
+              </div>
+            </div>
+
             <h3 className="font-bold text-sm mt-6">Platform Settings</h3>
             {[
               { key: "listing_credit_cost", label: "Listing Credit Cost", default: "2" },
@@ -469,7 +495,7 @@ const AdminDashboard = () => {
               { key: "feature_duration_days", label: "Feature Duration (days)", default: "7" },
               { key: "daily_login_credits", label: "Daily Login Credits", default: "1" },
               { key: "share_earn_credits", label: "Share Earn Credits", default: "1" },
-              { key: "ad_creator_enabled", label: "Ad Creator (true/false)", default: "false" },
+              { key: "ad_credit_per_day", label: "Ad Credit/Day", default: "1" },
             ].map(({ key, label, default: def }) => (
               <div key={key} className="flex items-center gap-2">
                 <Label className="text-xs flex-1">{label}</Label>
