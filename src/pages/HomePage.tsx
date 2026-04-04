@@ -116,7 +116,7 @@ const HomePage = () => {
         ) : (
           <div className="grid grid-cols-2 gap-3">
             {allListings.map((l) => (
-              <ListingCard key={l.id} listing={l} />
+              <ThemedListingCard key={l.id} listing={l} />
             ))}
           </div>
         )}
