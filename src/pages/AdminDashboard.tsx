@@ -379,6 +379,49 @@ const AdminDashboard = () => {
             ))}
           </TabsContent>
 
+          {/* ADS TAB */}
+          <TabsContent value="ads" className="space-y-3 mt-4">
+            <h3 className="font-bold text-sm">Manage Adverts ({platformAds.length})</h3>
+            <div className="flex gap-2 mb-2">
+              <Badge variant="outline" className="text-[9px]">Pending: {platformAds.filter(a => a.status === "pending").length}</Badge>
+              <Badge variant="outline" className="text-[9px]">Active: {platformAds.filter(a => a.status === "active").length}</Badge>
+            </div>
+            {platformAds.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-6">No ads submitted yet</p>
+            ) : platformAds.map((ad) => (
+              <Card key={ad.id} className="p-3">
+                <div className="flex items-start gap-2">
+                  {ad.image_url && <img src={ad.image_url} alt="" className="w-12 h-10 rounded object-cover shrink-0" />}
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-xs line-clamp-1">{ad.title}</p>
+                    <p className="text-[9px] text-muted-foreground line-clamp-1">{ad.target_url}</p>
+                    <div className="flex items-center gap-1 mt-0.5">
+                      <Badge className={`text-[7px] ${ad.status === "active" ? "bg-primary/10 text-primary" : ad.status === "pending" ? "bg-accent/10 text-accent" : "bg-destructive/10 text-destructive"}`}>
+                        {ad.status}
+                      </Badge>
+                      <span className="text-[8px] text-muted-foreground">{ad.duration_days}d • {ad.credit_cost}cr</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-1 mt-2">
+                  {ad.status === "pending" && (
+                    <>
+                      <Button size="sm" className="text-[10px] flex-1" onClick={() => approveAd(ad.id)}>
+                        <CheckCircle size={10} className="mr-0.5" /> Approve
+                      </Button>
+                      <Button size="sm" variant="destructive" className="text-[10px] flex-1" onClick={() => rejectAd(ad.id)}>
+                        <XCircle size={10} className="mr-0.5" /> Reject
+                      </Button>
+                    </>
+                  )}
+                  <Button size="sm" variant="outline" className="text-[10px]" onClick={() => deleteAd(ad.id)}>
+                    <Trash2 size={10} />
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </TabsContent>
+
           {/* NOTIFY TAB */}
           <TabsContent value="notify" className="space-y-4 mt-4">
             <h3 className="font-bold text-sm">Send Notification to All Users</h3>
