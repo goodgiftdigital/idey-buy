@@ -230,11 +230,12 @@ const AdminDashboard = () => {
         </div>
 
         <Tabs defaultValue="users" className="w-full">
-          <TabsList className="grid grid-cols-6 w-full">
+          <TabsList className="grid grid-cols-7 w-full">
             <TabsTrigger value="users" className="text-xs"><Users size={12} /></TabsTrigger>
             <TabsTrigger value="fund" className="text-xs"><Wallet size={12} /></TabsTrigger>
             <TabsTrigger value="cats" className="text-xs"><FolderPlus size={12} /></TabsTrigger>
             <TabsTrigger value="sliders" className="text-xs"><Image size={12} /></TabsTrigger>
+            <TabsTrigger value="ads" className="text-xs"><Megaphone size={12} /></TabsTrigger>
             <TabsTrigger value="notify" className="text-xs"><Bell size={12} /></TabsTrigger>
             <TabsTrigger value="settings" className="text-xs"><Settings size={12} /></TabsTrigger>
           </TabsList>
