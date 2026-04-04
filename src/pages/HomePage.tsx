@@ -90,8 +90,8 @@ const HomePage = () => {
         <div className="px-4 mt-2">
           <h2 className="font-bold text-sm mb-2">🔥 Featured Groups</h2>
           <div className="grid grid-cols-2 gap-3">
-            {featuredListings.map((l) => (
-              <ListingCard key={l.id} listing={l} />
+             {featuredListings.map((l) => (
+              <ThemedListingCard key={l.id} listing={l} />
             ))}
           </div>
         </div>
