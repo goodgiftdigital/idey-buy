@@ -45,13 +45,14 @@ const AdminDashboard = () => {
   useEffect(() => {
     if (!user || !isAdmin) { navigate("/"); return; }
     const load = async () => {
-      const [{ data: u }, { data: l }, { data: s }, { data: sl }, { data: cats }, { data: roles }] = await Promise.all([
+      const [{ data: u }, { data: l }, { data: s }, { data: sl }, { data: cats }, { data: roles }, { data: pAds }] = await Promise.all([
         supabase.from("profiles").select("*").order("created_at", { ascending: false }),
         supabase.from("group_listings").select("*, categories(name), profiles!group_listings_owner_id_fkey(username)").order("created_at", { ascending: false }),
         supabase.from("admin_settings").select("*"),
         supabase.from("sliders").select("*").order("sort_order"),
         supabase.from("categories").select("*").order("name"),
         supabase.from("user_roles").select("*"),
+        supabase.from("platform_ads").select("*").order("created_at", { ascending: false }),
       ]);
       setUsers(u || []);
       setListings(l || []);
