@@ -20,8 +20,7 @@ const HomePage = () => {
   const [allListings, setAllListings] = useState<any[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showAdCreator, setShowAdCreator] = useState(false);
-  const [adCreatorEnabled, setAdCreatorEnabled] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!authLoading && !user) {
