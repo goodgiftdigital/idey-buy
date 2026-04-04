@@ -32,6 +32,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
+        <ThemeProvider>
           <SplashScreen />
           <InstallPrompt />
           <Routes>
