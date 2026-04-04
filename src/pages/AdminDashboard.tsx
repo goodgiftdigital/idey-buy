@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Users, Settings, Image, Bell, Shield, Wallet, FolderPlus, Upload, Link, Search, Trash2, ShieldOff } from "lucide-react";
+import { ArrowLeft, Users, Settings, Image, Bell, Shield, Wallet, FolderPlus, Upload, Link, Search, Trash2, ShieldOff, Palette } from "lucide-react";
 
 const AdminDashboard = () => {
   const { user, isAdmin } = useAuth();
