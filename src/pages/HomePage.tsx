@@ -119,15 +119,12 @@ const HomePage = () => {
         )}
       </div>
 
-      {/* Ad Creator */}
-      {adCreatorEnabled && (
-        <div className="px-4 mt-6">
-          <Button variant="outline" className="w-full text-xs border-accent text-accent mb-2" onClick={() => setShowAdCreator(!showAdCreator)}>
-            📢 {showAdCreator ? "Hide" : "Create Free Ad"}
-          </Button>
-          {showAdCreator && <GGDAdCreator />}
-        </div>
-      )}
+      {/* Create Ad CTA */}
+      <div className="px-4 mt-4">
+        <Button variant="outline" className="w-full text-xs border-accent text-accent gap-1.5" onClick={() => navigate("/create-ad")}>
+          <Megaphone size={14} /> Create Advert
+        </Button>
+      </div>
 
       <ThemedBottomNav />
     </div>
