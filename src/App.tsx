@@ -21,6 +21,7 @@ import Notifications from "./pages/Notifications";
 import ExplorePage from "./pages/ExplorePage";
 import AdminDashboard from "./pages/AdminDashboard";
 import WhatsAppToolsPage from "./pages/WhatsAppToolsPage";
+import CreateAdPage from "./pages/CreateAdPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -50,6 +51,7 @@ const App = () => (
             <Route path="/explore" element={<ExplorePage />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/tools" element={<WhatsAppToolsPage />} />
+            <Route path="/create-ad" element={<CreateAdPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </ThemeProvider>

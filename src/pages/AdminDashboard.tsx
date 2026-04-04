@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Users, Settings, Image, Bell, Shield, Wallet, FolderPlus, Upload, Link, Search, Trash2, ShieldOff, Palette } from "lucide-react";
+import { ArrowLeft, Users, Settings, Image, Bell, Shield, Wallet, FolderPlus, Upload, Link, Search, Trash2, ShieldOff, Palette, Megaphone, CheckCircle, XCircle, Clock } from "lucide-react";
 
 const AdminDashboard = () => {
   const { user, isAdmin } = useAuth();
@@ -21,6 +21,7 @@ const AdminDashboard = () => {
   const [sliders, setSliders] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [userRoles, setUserRoles] = useState<any[]>([]);
+  const [platformAds, setPlatformAds] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [userSearch, setUserSearch] = useState("");
 
@@ -44,13 +45,14 @@ const AdminDashboard = () => {
   useEffect(() => {
     if (!user || !isAdmin) { navigate("/"); return; }
     const load = async () => {
-      const [{ data: u }, { data: l }, { data: s }, { data: sl }, { data: cats }, { data: roles }] = await Promise.all([
+      const [{ data: u }, { data: l }, { data: s }, { data: sl }, { data: cats }, { data: roles }, { data: pAds }] = await Promise.all([
         supabase.from("profiles").select("*").order("created_at", { ascending: false }),
         supabase.from("group_listings").select("*, categories(name), profiles!group_listings_owner_id_fkey(username)").order("created_at", { ascending: false }),
         supabase.from("admin_settings").select("*"),
         supabase.from("sliders").select("*").order("sort_order"),
         supabase.from("categories").select("*").order("name"),
         supabase.from("user_roles").select("*"),
+        supabase.from("platform_ads").select("*").order("created_at", { ascending: false }),
       ]);
       setUsers(u || []);
       setListings(l || []);
@@ -60,6 +62,7 @@ const AdminDashboard = () => {
       setSliders(sl || []);
       setCategories(cats || []);
       setUserRoles(roles || []);
+      setPlatformAds(pAds || []);
       setLoading(false);
     };
     load();
@@ -173,6 +176,25 @@ const AdminDashboard = () => {
   };
 
   const isUserAdmin = (userId: string) => userRoles.some((r) => r.user_id === userId && r.role === "admin");
+
+  const approveAd = async (adId: string) => {
+    await supabase.from("platform_ads").update({ status: "active", published_at: new Date().toISOString(), expires_at: new Date(Date.now() + (platformAds.find(a => a.id === adId)?.duration_days || 7) * 86400000).toISOString() }).eq("id", adId);
+    await supabase.functions.invoke("publish-ad", { body: { action: "publish", ad_id: adId } });
+    setPlatformAds(prev => prev.map(a => a.id === adId ? { ...a, status: "active" } : a));
+    toast({ title: "Ad approved & published! ✅" });
+  };
+
+  const rejectAd = async (adId: string) => {
+    await supabase.from("platform_ads").update({ status: "rejected" }).eq("id", adId);
+    setPlatformAds(prev => prev.map(a => a.id === adId ? { ...a, status: "rejected" } : a));
+    toast({ title: "Ad rejected" });
+  };
+
+  const deleteAd = async (adId: string) => {
+    await supabase.from("platform_ads").delete().eq("id", adId);
+    setPlatformAds(prev => prev.filter(a => a.id !== adId));
+    toast({ title: "Ad deleted" });
+  };
   const filteredUsers = users.filter((u) =>
     !userSearch || (u.username || "").toLowerCase().includes(userSearch.toLowerCase()) || u.id.includes(userSearch)
   );
@@ -208,11 +230,12 @@ const AdminDashboard = () => {
         </div>
 
         <Tabs defaultValue="users" className="w-full">
-          <TabsList className="grid grid-cols-6 w-full">
+          <TabsList className="grid grid-cols-7 w-full">
             <TabsTrigger value="users" className="text-xs"><Users size={12} /></TabsTrigger>
             <TabsTrigger value="fund" className="text-xs"><Wallet size={12} /></TabsTrigger>
             <TabsTrigger value="cats" className="text-xs"><FolderPlus size={12} /></TabsTrigger>
             <TabsTrigger value="sliders" className="text-xs"><Image size={12} /></TabsTrigger>
+            <TabsTrigger value="ads" className="text-xs"><Megaphone size={12} /></TabsTrigger>
             <TabsTrigger value="notify" className="text-xs"><Bell size={12} /></TabsTrigger>
             <TabsTrigger value="settings" className="text-xs"><Settings size={12} /></TabsTrigger>
           </TabsList>
@@ -356,6 +379,49 @@ const AdminDashboard = () => {
             ))}
           </TabsContent>
 
+          {/* ADS TAB */}
+          <TabsContent value="ads" className="space-y-3 mt-4">
+            <h3 className="font-bold text-sm">Manage Adverts ({platformAds.length})</h3>
+            <div className="flex gap-2 mb-2">
+              <Badge variant="outline" className="text-[9px]">Pending: {platformAds.filter(a => a.status === "pending").length}</Badge>
+              <Badge variant="outline" className="text-[9px]">Active: {platformAds.filter(a => a.status === "active").length}</Badge>
+            </div>
+            {platformAds.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-6">No ads submitted yet</p>
+            ) : platformAds.map((ad) => (
+              <Card key={ad.id} className="p-3">
+                <div className="flex items-start gap-2">
+                  {ad.image_url && <img src={ad.image_url} alt="" className="w-12 h-10 rounded object-cover shrink-0" />}
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-xs line-clamp-1">{ad.title}</p>
+                    <p className="text-[9px] text-muted-foreground line-clamp-1">{ad.target_url}</p>
+                    <div className="flex items-center gap-1 mt-0.5">
+                      <Badge className={`text-[7px] ${ad.status === "active" ? "bg-primary/10 text-primary" : ad.status === "pending" ? "bg-accent/10 text-accent" : "bg-destructive/10 text-destructive"}`}>
+                        {ad.status}
+                      </Badge>
+                      <span className="text-[8px] text-muted-foreground">{ad.duration_days}d • {ad.credit_cost}cr</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-1 mt-2">
+                  {ad.status === "pending" && (
+                    <>
+                      <Button size="sm" className="text-[10px] flex-1" onClick={() => approveAd(ad.id)}>
+                        <CheckCircle size={10} className="mr-0.5" /> Approve
+                      </Button>
+                      <Button size="sm" variant="destructive" className="text-[10px] flex-1" onClick={() => rejectAd(ad.id)}>
+                        <XCircle size={10} className="mr-0.5" /> Reject
+                      </Button>
+                    </>
+                  )}
+                  <Button size="sm" variant="outline" className="text-[10px]" onClick={() => deleteAd(ad.id)}>
+                    <Trash2 size={10} />
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </TabsContent>
+
           {/* NOTIFY TAB */}
           <TabsContent value="notify" className="space-y-4 mt-4">
             <h3 className="font-bold text-sm">Send Notification to All Users</h3>
@@ -396,6 +462,32 @@ const AdminDashboard = () => {
               ))}
             </div>
 
+            <h3 className="font-bold text-sm mt-6">📢 GGD Ad Network</h3>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Label className="text-xs flex-1">GGD API Key</Label>
+                <Input
+                  className="w-40 text-xs"
+                  type="password"
+                  placeholder="Enter API key"
+                  value={settings["ggd_api_key"] ?? ""}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, ggd_api_key: e.target.value }))}
+                />
+                <Button size="sm" variant="outline" onClick={() => updateSetting("ggd_api_key", settings["ggd_api_key"] ?? "")}>Save</Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Label className="text-xs flex-1">Auto-Approve Ads</Label>
+                <Button
+                  size="sm"
+                  variant={settings["ad_auto_approve"] === "true" ? "default" : "outline"}
+                  onClick={() => updateSetting("ad_auto_approve", settings["ad_auto_approve"] === "true" ? "false" : "true")}
+                  className="text-xs"
+                >
+                  {settings["ad_auto_approve"] === "true" ? "ON ✅" : "OFF"}
+                </Button>
+              </div>
+            </div>
+
             <h3 className="font-bold text-sm mt-6">Platform Settings</h3>
             {[
               { key: "listing_credit_cost", label: "Listing Credit Cost", default: "2" },
@@ -403,7 +495,7 @@ const AdminDashboard = () => {
               { key: "feature_duration_days", label: "Feature Duration (days)", default: "7" },
               { key: "daily_login_credits", label: "Daily Login Credits", default: "1" },
               { key: "share_earn_credits", label: "Share Earn Credits", default: "1" },
-              { key: "ad_creator_enabled", label: "Ad Creator (true/false)", default: "false" },
+              { key: "ad_credit_per_day", label: "Ad Credit/Day", default: "1" },
             ].map(({ key, label, default: def }) => (
               <div key={key} className="flex items-center gap-2">
                 <Label className="text-xs flex-1">{label}</Label>

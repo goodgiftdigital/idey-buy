@@ -7,7 +7,7 @@ import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
 import HomeSlider from "@/components/HomeSlider";
 import ThemedListingCard from "@/components/themed/ThemedListingCard";
 import GGDAd from "@/components/GGDAd";
-import GGDAdCreator from "@/components/GGDAdCreator";
+import { Megaphone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -20,8 +20,6 @@ const HomePage = () => {
   const [allListings, setAllListings] = useState<any[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showAdCreator, setShowAdCreator] = useState(false);
-  const [adCreatorEnabled, setAdCreatorEnabled] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -33,19 +31,17 @@ const HomePage = () => {
 
   const fetchData = async () => {
     setLoading(true);
-    const [{ data: cats }, { data: featured }, listings, { data: adSetting }] = await Promise.all([
+    const [{ data: cats }, { data: featured }, listings] = await Promise.all([
       supabase.from("categories").select("*").order("name"),
       supabase.from("group_listings").select("*, categories(name, icon)").eq("is_featured", true).eq("status", "active").order("created_at", { ascending: false }).limit(6),
       selectedCategory
         ? supabase.from("group_listings").select("*, categories(name, icon)").eq("status", "active").eq("category_id", selectedCategory).order("created_at", { ascending: false })
         : supabase.from("group_listings").select("*, categories(name, icon)").eq("status", "active").order("created_at", { ascending: false }),
-      supabase.from("admin_settings").select("value").eq("key", "ad_creator_enabled").maybeSingle(),
     ]);
 
     setCategories(cats || []);
     setFeaturedListings(featured || []);
     setAllListings(listings.data || []);
-    setAdCreatorEnabled(adSetting?.value === "true");
     setLoading(false);
   };
 
@@ -122,15 +118,12 @@ const HomePage = () => {
         )}
       </div>
 
-      {/* Ad Creator */}
-      {adCreatorEnabled && (
-        <div className="px-4 mt-6">
-          <Button variant="outline" className="w-full text-xs border-accent text-accent mb-2" onClick={() => setShowAdCreator(!showAdCreator)}>
-            📢 {showAdCreator ? "Hide" : "Create Free Ad"}
-          </Button>
-          {showAdCreator && <GGDAdCreator />}
-        </div>
-      )}
+      {/* Create Ad CTA */}
+      <div className="px-4 mt-4">
+        <Button variant="outline" className="w-full text-xs border-accent text-accent gap-1.5" onClick={() => navigate("/create-ad")}>
+          <Megaphone size={14} /> Create Advert
+        </Button>
+      </div>
 
       <ThemedBottomNav />
     </div>

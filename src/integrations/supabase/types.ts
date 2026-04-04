@@ -272,6 +272,57 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_ads: {
+        Row: {
+          created_at: string
+          credit_cost: number
+          description: string | null
+          duration_days: number
+          expires_at: string | null
+          ggd_ad_id: string | null
+          id: string
+          image_url: string | null
+          published_at: string | null
+          status: string
+          target_url: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          credit_cost?: number
+          description?: string | null
+          duration_days?: number
+          expires_at?: string | null
+          ggd_ad_id?: string | null
+          id?: string
+          image_url?: string | null
+          published_at?: string | null
+          status?: string
+          target_url: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          credit_cost?: number
+          description?: string | null
+          duration_days?: number
+          expires_at?: string | null
+          ggd_ad_id?: string | null
+          id?: string
+          image_url?: string | null
+          published_at?: string | null
+          status?: string
+          target_url?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

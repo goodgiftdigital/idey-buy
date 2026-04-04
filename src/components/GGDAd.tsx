@@ -1,49 +1,92 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useTheme } from "@/contexts/ThemeContext";
 
 const GGDAd = () => {
+  const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
+  const [ads, setAds] = useState<any[]>([]);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [apiKey, setApiKey] = useState("");
 
   useEffect(() => {
-    if (!containerRef.current) return;
-    const k = "ak_0c34b9b8adcc4557a2aa51310258cd52";
-    const u = "https://ffxpsfogmxjterorefrf.supabase.co/functions/v1/serve-ads";
-    let ads: any[] = [];
-    let i = 0;
-    let interval: ReturnType<typeof setInterval>;
-
-    const track = (id: string, tp: string) => {
-      fetch(u, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ad_id: id, event_type: tp, api_key: k, referrer: location.href }),
-      }).catch(() => {});
+    const loadApiKey = async () => {
+      const { data } = await supabase
+        .from("admin_settings")
+        .select("value")
+        .eq("key", "ggd_api_key")
+        .maybeSingle();
+      if (data?.value) {
+        setApiKey(data.value);
+      }
     };
-
-    const show = () => {
-      if (!ads.length || !containerRef.current) return;
-      const ad = ads[i];
-      track(ad.id, "impression");
-      containerRef.current.innerHTML = `
-        <div style="max-width:100%;margin:10px auto;border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.12);font-family:system-ui;cursor:pointer;background:#fff" onclick="window.open('${ad.target_url}','_blank')">
-          ${ad.image_url ? `<img src="${ad.image_url}" style="width:100%;display:block" alt="${ad.title}">` : ""}
-          <div style="padding:10px 14px"><h3 style="margin:0;font-size:15px;font-weight:700">${ad.title}</h3>
-          ${ad.description ? `<p style="margin:4px 0 0;font-size:12px;color:#666">${ad.description}</p>` : ""}
-          </div><div style="background:#f9f9f9;padding:3px;text-align:center;font-size:9px;color:#bbb">Ad by GGD Network</div></div>`;
-      i = (i + 1) % ads.length;
-    };
-
-    fetch(`${u}?api_key=${k}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.ads?.length) { ads = d.ads; show(); }
-      })
-      .catch(() => {});
-
-    interval = setInterval(show, 8000);
-    return () => clearInterval(interval);
+    loadApiKey();
   }, []);
 
-  return <div ref={containerRef} className="mx-4 my-2" />;
+  useEffect(() => {
+    if (!apiKey) return;
+    const url = "https://qpkikianewdbqusrljdq.supabase.co/functions/v1/ad-network-api";
+    fetch(`${url}?api_key=${apiKey}&limit=10`)
+      .then((r) => r.json())
+      .then((d) => { if (d.ads?.length) setAds(d.ads); })
+      .catch(() => {});
+  }, [apiKey]);
+
+  useEffect(() => {
+    if (ads.length === 0) return;
+    const interval = setInterval(() => {
+      setCurrentIdx((prev) => (prev + 1) % ads.length);
+    }, 8000);
+    return () => clearInterval(interval);
+  }, [ads]);
+
+  useEffect(() => {
+    if (ads.length === 0 || !apiKey) return;
+    const ad = ads[currentIdx];
+    const url = "https://qpkikianewdbqusrljdq.supabase.co/functions/v1/ad-network-api";
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": apiKey },
+      body: JSON.stringify({ ad_id: ad.id, event_type: "impression" }),
+    }).catch(() => {});
+  }, [currentIdx, ads, apiKey]);
+
+  if (ads.length === 0) return null;
+
+  const ad = ads[currentIdx];
+  const isDark = theme === "midnight-dark";
+
+  const trackClick = () => {
+    const url = "https://qpkikianewdbqusrljdq.supabase.co/functions/v1/ad-network-api";
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": apiKey },
+      body: JSON.stringify({ ad_id: ad.id, event_type: "click" }),
+    }).catch(() => {});
+    window.open(ad.target_url, "_blank");
+  };
+
+  return (
+    <div className="mx-4 my-3">
+      <div
+        onClick={trackClick}
+        className={`rounded-xl overflow-hidden cursor-pointer border transition-all hover:shadow-lg ${
+          isDark ? "bg-card border-border/50" : "bg-card border-border"
+        }`}
+      >
+        {ad.image_url && (
+          <img src={ad.image_url} alt={ad.title} className="w-full h-32 object-cover" loading="lazy" />
+        )}
+        <div className="p-3">
+          <h3 className="font-bold text-sm line-clamp-1">{ad.title}</h3>
+          {ad.description && <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{ad.description}</p>}
+        </div>
+        <div className="bg-muted px-3 py-1 text-center">
+          <span className="text-[9px] text-muted-foreground">Ad by GGD Network</span>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default GGDAd;
