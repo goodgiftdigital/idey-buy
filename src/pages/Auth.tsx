@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { Briefcase, Megaphone } from "lucide-react";
 import logo from "@/assets/logo.jpg";
 
 const Auth = () => {
@@ -13,6 +14,7 @@ const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
+  const [userType, setUserType] = useState<"business" | "promoter">("business");
   const [loading, setLoading] = useState(false);
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
@@ -33,7 +35,7 @@ const Auth = () => {
           setLoading(false);
           return;
         }
-        const { error } = await signUp(email, password, username);
+        const { error } = await signUp(email, password, username, userType);
         if (error) throw error;
         toast({ title: "Account created! 🎉", description: "You got 5 free credits. Check your email to confirm." });
         navigate("/home");
@@ -49,19 +51,48 @@ const Auth = () => {
     <div className="min-h-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex items-center justify-center p-4">
       <Card className="w-full max-w-md p-8">
         <div className="text-center mb-6">
-          <img src={logo} alt="I Dey Buy WhatsApp" className="w-20 h-20 rounded-2xl mx-auto mb-4 shadow-lg" />
-          <h1 className="text-2xl font-bold">{isLogin ? "Welcome Back" : "Create Account"}</h1>
+          <img src={logo} alt="Idey Buy" className="w-20 h-20 rounded-2xl mx-auto mb-4 shadow-lg" />
+          <h1 className="text-2xl font-bold">{isLogin ? "Welcome Back" : "Join Idey Buy"}</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            {isLogin ? "Sign in to your marketplace" : "Join the WhatsApp Group Marketplace"}
+            {isLogin ? "Sign in to the marketplace" : "Connect businesses with WhatsApp promoters"}
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {!isLogin && (
-            <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
-              <Input id="username" placeholder="Choose a username" value={username} onChange={(e) => setUsername(e.target.value)} required={!isLogin} />
-            </div>
+            <>
+              <div className="space-y-2">
+                <Label className="text-xs font-medium">I am a...</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setUserType("business")}
+                    className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all ${
+                      userType === "business" ? "border-primary bg-primary/10" : "border-border hover:border-primary/40"
+                    }`}
+                  >
+                    <Briefcase size={20} className={userType === "business" ? "text-primary" : "text-muted-foreground"} />
+                    <span className="text-xs font-bold">Business</span>
+                    <span className="text-[9px] text-muted-foreground">I want to promote</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUserType("promoter")}
+                    className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all ${
+                      userType === "promoter" ? "border-accent bg-accent/10" : "border-border hover:border-accent/40"
+                    }`}
+                  >
+                    <Megaphone size={20} className={userType === "promoter" ? "text-accent" : "text-muted-foreground"} />
+                    <span className="text-xs font-bold">Promoter</span>
+                    <span className="text-[9px] text-muted-foreground">I have WhatsApp groups</span>
+                  </button>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="username">Username</Label>
+                <Input id="username" placeholder="Choose a username" value={username} onChange={(e) => setUsername(e.target.value)} required={!isLogin} />
+              </div>
+            </>
           )}
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>

@@ -35,6 +35,75 @@ export type Database = {
         }
         Relationships: []
       }
+      bookings: {
+        Row: {
+          ad_content: string | null
+          ad_image_url: string | null
+          amount: number
+          business_id: string
+          commission: number
+          completed_at: string | null
+          created_at: string
+          disputed_at: string | null
+          escrow_released: boolean
+          group_id: string
+          id: string
+          promoter_id: string
+          proof_url: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          ad_content?: string | null
+          ad_image_url?: string | null
+          amount?: number
+          business_id: string
+          commission?: number
+          completed_at?: string | null
+          created_at?: string
+          disputed_at?: string | null
+          escrow_released?: boolean
+          group_id: string
+          id?: string
+          promoter_id: string
+          proof_url?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          ad_content?: string | null
+          ad_image_url?: string | null
+          amount?: number
+          business_id?: string
+          commission?: number
+          completed_at?: string | null
+          created_at?: string
+          disputed_at?: string | null
+          escrow_released?: boolean
+          group_id?: string
+          id?: string
+          promoter_id?: string
+          proof_url?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "promoter_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_promoter_id_fkey"
+            columns: ["promoter_id"]
+            isOneToOne: false
+            referencedRelation: "promoter_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       categories: {
         Row: {
           created_at: string
@@ -239,6 +308,27 @@ export type Database = {
           },
         ]
       }
+      niche_tags: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          slug: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          slug?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -326,35 +416,232 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          business_name: string | null
           created_at: string
           credit_balance: number
           full_name: string | null
           id: string
+          is_promoter: boolean
           phone: string | null
           updated_at: string
+          user_type: string
           username: string | null
         }
         Insert: {
           avatar_url?: string | null
+          business_name?: string | null
           created_at?: string
           credit_balance?: number
           full_name?: string | null
           id: string
+          is_promoter?: boolean
           phone?: string | null
           updated_at?: string
+          user_type?: string
           username?: string | null
         }
         Update: {
           avatar_url?: string | null
+          business_name?: string | null
           created_at?: string
           credit_balance?: number
           full_name?: string | null
           id?: string
+          is_promoter?: boolean
           phone?: string | null
           updated_at?: string
+          user_type?: string
           username?: string | null
         }
         Relationships: []
+      }
+      promoter_groups: {
+        Row: {
+          avg_replies: number
+          avg_views: number
+          created_at: string
+          group_name: string
+          id: string
+          is_active: boolean
+          members_count: number
+          niche: string
+          price_per_post: number
+          promoter_id: string
+          proof_screenshots: string[] | null
+          tags: string[] | null
+          updated_at: string
+        }
+        Insert: {
+          avg_replies?: number
+          avg_views?: number
+          created_at?: string
+          group_name: string
+          id?: string
+          is_active?: boolean
+          members_count?: number
+          niche: string
+          price_per_post?: number
+          promoter_id: string
+          proof_screenshots?: string[] | null
+          tags?: string[] | null
+          updated_at?: string
+        }
+        Update: {
+          avg_replies?: number
+          avg_views?: number
+          created_at?: string
+          group_name?: string
+          id?: string
+          is_active?: boolean
+          members_count?: number
+          niche?: string
+          price_per_post?: number
+          promoter_id?: string
+          proof_screenshots?: string[] | null
+          tags?: string[] | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promoter_groups_promoter_id_fkey"
+            columns: ["promoter_id"]
+            isOneToOne: false
+            referencedRelation: "promoter_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      promoter_profiles: {
+        Row: {
+          availability_days: string[] | null
+          availability_times: string | null
+          avg_rating: number
+          bio: string | null
+          brand_name: string
+          created_at: string
+          engagement_score: string
+          featured_until: string | null
+          id: string
+          is_featured: boolean
+          is_verified: boolean
+          total_orders: number
+          updated_at: string
+          user_id: string
+          verification_status: string
+          whatsapp_contact: string
+        }
+        Insert: {
+          availability_days?: string[] | null
+          availability_times?: string | null
+          avg_rating?: number
+          bio?: string | null
+          brand_name: string
+          created_at?: string
+          engagement_score?: string
+          featured_until?: string | null
+          id?: string
+          is_featured?: boolean
+          is_verified?: boolean
+          total_orders?: number
+          updated_at?: string
+          user_id: string
+          verification_status?: string
+          whatsapp_contact: string
+        }
+        Update: {
+          availability_days?: string[] | null
+          availability_times?: string | null
+          avg_rating?: number
+          bio?: string | null
+          brand_name?: string
+          created_at?: string
+          engagement_score?: string
+          featured_until?: string | null
+          id?: string
+          is_featured?: boolean
+          is_verified?: boolean
+          total_orders?: number
+          updated_at?: string
+          user_id?: string
+          verification_status?: string
+          whatsapp_contact?: string
+        }
+        Relationships: []
+      }
+      promotion_templates: {
+        Row: {
+          category: string
+          content: string
+          created_at: string
+          id: string
+          is_active: boolean
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          content: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          content?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          booking_id: string
+          business_id: string
+          comment: string | null
+          created_at: string
+          id: string
+          promoter_id: string
+          rating: number
+        }
+        Insert: {
+          booking_id: string
+          business_id: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          promoter_id: string
+          rating: number
+        }
+        Update: {
+          booking_id?: string
+          business_id?: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          promoter_id?: string
+          rating?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_promoter_id_fkey"
+            columns: ["promoter_id"]
+            isOneToOne: false
+            referencedRelation: "promoter_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       share_earnings: {
         Row: {
@@ -468,7 +755,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "user"
+      app_role: "admin" | "user" | "promoter"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -596,7 +883,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "user"],
+      app_role: ["admin", "user", "promoter"],
     },
   },
 } as const

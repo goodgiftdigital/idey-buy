@@ -7,13 +7,17 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   isAdmin: boolean;
+  isPromoter: boolean;
+  userType: string;
   profile: any;
+  promoterProfile: any;
   creditBalance: number;
-  signUp: (email: string, password: string, username: string) => Promise<any>;
+  signUp: (email: string, password: string, username: string, userType?: string) => Promise<any>;
   signIn: (email: string, password: string) => Promise<any>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   refreshCredits: () => Promise<void>;
+  refreshPromoterProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -29,7 +33,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isPromoter, setIsPromoter] = useState(false);
+  const [userType, setUserType] = useState("business");
   const [profile, setProfile] = useState<any>(null);
+  const [promoterProfile, setPromoterProfile] = useState<any>(null);
   const [creditBalance, setCreditBalance] = useState(0);
 
   const fetchProfile = async (userId: string) => {
@@ -41,7 +48,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (data) {
       setProfile(data);
       setCreditBalance(data.credit_balance);
+      setUserType(data.user_type || "business");
+      setIsPromoter(data.is_promoter || false);
     }
+  };
+
+  const fetchPromoterProfile = async (userId: string) => {
+    const { data } = await supabase
+      .from("promoter_profiles")
+      .select("*")
+      .eq("user_id", userId)
+      .maybeSingle();
+    setPromoterProfile(data);
   };
 
   const checkAdmin = async (userId: string) => {
@@ -107,6 +125,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const refreshPromoterProfile = async () => {
+    if (user) await fetchPromoterProfile(user.id);
+  };
+
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event, session) => {
@@ -115,12 +137,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (session?.user) {
           setTimeout(() => {
             fetchProfile(session.user.id);
+            fetchPromoterProfile(session.user.id);
             checkAdmin(session.user.id);
             claimDailyLogin(session.user.id);
           }, 0);
         } else {
           setProfile(null);
+          setPromoterProfile(null);
           setIsAdmin(false);
+          setIsPromoter(false);
           setCreditBalance(0);
         }
         setLoading(false);
@@ -132,6 +157,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(session?.user ?? null);
       if (session?.user) {
         fetchProfile(session.user.id);
+        fetchPromoterProfile(session.user.id);
         checkAdmin(session.user.id);
         claimDailyLogin(session.user.id);
       }
@@ -141,12 +167,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signUp = async (email: string, password: string, username: string) => {
+  const signUp = async (email: string, password: string, username: string, uType: string = "business") => {
     return supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { username, full_name: username },
+        data: { username, full_name: username, user_type: uType },
         emailRedirectTo: window.location.origin,
       },
     });
@@ -161,15 +187,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(null);
     setSession(null);
     setProfile(null);
+    setPromoterProfile(null);
     setIsAdmin(false);
+    setIsPromoter(false);
     setCreditBalance(0);
   };
 
   return (
     <AuthContext.Provider
       value={{
-        user, session, loading, isAdmin, profile, creditBalance,
-        signUp, signIn, signOut, refreshProfile, refreshCredits,
+        user, session, loading, isAdmin, isPromoter, userType, profile, promoterProfile, creditBalance,
+        signUp, signIn, signOut, refreshProfile, refreshCredits, refreshPromoterProfile,
       }}
     >
       {children}

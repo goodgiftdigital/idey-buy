@@ -30,6 +30,8 @@ const ThemedTopBar = () => {
     return () => { supabase.removeChannel(channel); };
   }, [user]);
 
+  const brandName = "Idey Buy";
+
   if (theme === "naija-pride") {
     return (
       <header className="sticky top-0 z-50 shadow-lg overflow-hidden">
@@ -39,7 +41,7 @@ const ThemedTopBar = () => {
             <button onClick={() => navigate("/home")} className="flex items-center gap-2">
               <img src={logo} alt="Logo" className="w-9 h-9 rounded-full border-2 border-primary" />
               <div>
-                <span className="font-extrabold text-sm text-foreground tracking-tight">I Dey Buy</span>
+                <span className="font-extrabold text-sm text-foreground tracking-tight">{brandName}</span>
                 <span className="block text-[8px] text-primary font-bold tracking-widest uppercase">Naija 🇳🇬</span>
               </div>
             </button>
@@ -49,9 +51,7 @@ const ThemedTopBar = () => {
               </button>
               <button onClick={() => navigate("/notifications")} className="relative p-2 rounded-lg hover:bg-muted transition-colors">
                 <Bell size={18} className="text-foreground" />
-                {unreadNotifs > 0 && (
-                  <span className="absolute top-0.5 right-0.5 bg-destructive text-destructive-foreground text-[8px] rounded-full h-4 w-4 flex items-center justify-center font-bold">{unreadNotifs}</span>
-                )}
+                {unreadNotifs > 0 && <span className="absolute top-0.5 right-0.5 bg-destructive text-destructive-foreground text-[8px] rounded-full h-4 w-4 flex items-center justify-center font-bold">{unreadNotifs}</span>}
               </button>
             </div>
           </div>
@@ -69,7 +69,7 @@ const ThemedTopBar = () => {
               <img src={logo} alt="Logo" className="w-9 h-9 rounded-xl" />
               <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-primary rounded-full border-2 border-card" />
             </div>
-            <span className="font-bold text-sm bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">I Dey Buy</span>
+            <span className="font-bold text-sm bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">{brandName}</span>
           </button>
           <div className="flex items-center gap-2">
             <button onClick={() => navigate("/wallet")} className="flex items-center gap-1.5 bg-gradient-to-r from-primary/20 to-accent/20 border border-primary/30 text-foreground rounded-full px-3 py-1.5">
@@ -78,9 +78,7 @@ const ThemedTopBar = () => {
             </button>
             <button onClick={() => navigate("/notifications")} className="relative p-2 rounded-full hover:bg-muted/50 transition-colors">
               <Bell size={18} />
-              {unreadNotifs > 0 && (
-                <span className="absolute top-0.5 right-0.5 bg-accent text-accent-foreground text-[8px] rounded-full h-4 w-4 flex items-center justify-center font-bold">{unreadNotifs}</span>
-              )}
+              {unreadNotifs > 0 && <span className="absolute top-0.5 right-0.5 bg-accent text-accent-foreground text-[8px] rounded-full h-4 w-4 flex items-center justify-center font-bold">{unreadNotifs}</span>}
             </button>
           </div>
         </div>
@@ -88,13 +86,12 @@ const ThemedTopBar = () => {
     );
   }
 
-  // Lagos Gold (default)
   return (
     <header className="sticky top-0 z-50 bg-gradient-to-r from-primary to-primary/90 text-primary-foreground shadow-lg">
       <div className="flex items-center justify-between px-4 py-3">
         <button onClick={() => navigate("/home")} className="flex items-center gap-2">
           <img src={logo} alt="Logo" className="w-8 h-8 rounded-lg" />
-          <span className="font-bold text-sm">I Dey Buy</span>
+          <span className="font-bold text-sm">{brandName}</span>
         </button>
         <div className="flex items-center gap-3">
           <button onClick={() => navigate("/wallet")} className="flex items-center gap-1 bg-accent/90 text-accent-foreground rounded-full px-3 py-1">
@@ -103,9 +100,7 @@ const ThemedTopBar = () => {
           </button>
           <button onClick={() => navigate("/notifications")} className="relative">
             <Bell size={20} />
-            {unreadNotifs > 0 && (
-              <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[8px] rounded-full h-4 w-4 flex items-center justify-center font-bold">{unreadNotifs}</span>
-            )}
+            {unreadNotifs > 0 && <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[8px] rounded-full h-4 w-4 flex items-center justify-center font-bold">{unreadNotifs}</span>}
           </button>
         </div>
       </div>

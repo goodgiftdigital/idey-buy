@@ -22,6 +22,13 @@ import ExplorePage from "./pages/ExplorePage";
 import AdminDashboard from "./pages/AdminDashboard";
 import WhatsAppToolsPage from "./pages/WhatsAppToolsPage";
 import CreateAdPage from "./pages/CreateAdPage";
+import PromoterMarketplace from "./pages/PromoterMarketplace";
+import PromoterProfile from "./pages/PromoterProfile";
+import PromoterDashboard from "./pages/PromoterDashboard";
+import PromoterApply from "./pages/PromoterApply";
+import BookingPage from "./pages/BookingPage";
+import BookingsPage from "./pages/BookingsPage";
+import TemplatesPage from "./pages/TemplatesPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -52,6 +59,13 @@ const App = () => (
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/tools" element={<WhatsAppToolsPage />} />
             <Route path="/create-ad" element={<CreateAdPage />} />
+            <Route path="/promoters" element={<PromoterMarketplace />} />
+            <Route path="/promoter/:id" element={<PromoterProfile />} />
+            <Route path="/promoter/dashboard" element={<PromoterDashboard />} />
+            <Route path="/promoter/apply" element={<PromoterApply />} />
+            <Route path="/book/:groupId" element={<BookingPage />} />
+            <Route path="/bookings" element={<BookingsPage />} />
+            <Route path="/templates" element={<TemplatesPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </ThemeProvider>

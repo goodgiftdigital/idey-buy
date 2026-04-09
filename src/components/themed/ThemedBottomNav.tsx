@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Home, Search, PlusCircle, MessageCircle, User, Wrench } from "lucide-react";
+import { Home, Search, Briefcase, MessageCircle, User } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { Badge } from "@/components/ui/badge";
@@ -33,9 +33,8 @@ const ThemedBottomNav = () => {
 
   const navItems = [
     { path: "/home", icon: Home, label: "Home" },
-    { path: "/explore", icon: Search, label: "Explore" },
-    { path: "/create-listing", icon: PlusCircle, label: "Sell" },
-    { path: "/tools", icon: Wrench, label: "Tools" },
+    { path: "/promoters", icon: Search, label: "Explore" },
+    { path: "/bookings", icon: Briefcase, label: "Bookings" },
     { path: "/chat", icon: MessageCircle, label: "Chat" },
     { path: "/profile", icon: User, label: "Profile" },
   ];
@@ -56,13 +55,7 @@ const ThemedBottomNav = () => {
                   isActive(path) ? "text-primary bg-primary/10" : "text-muted-foreground"
                 }`}
               >
-                {label === "Sell" ? (
-                  <div className="w-11 h-11 -mt-6 rounded-xl bg-primary flex items-center justify-center text-primary-foreground shadow-lg border-4 border-card rotate-45">
-                    <Icon size={18} className="-rotate-45" />
-                  </div>
-                ) : (
-                  <Icon size={18} strokeWidth={isActive(path) ? 2.5 : 1.5} />
-                )}
+                <Icon size={18} strokeWidth={isActive(path) ? 2.5 : 1.5} />
                 <span className={`text-[9px] ${isActive(path) ? "font-bold" : ""}`}>{label}</span>
                 {label === "Chat" && unreadCount > 0 && (
                   <Badge className="absolute -top-1 -right-0.5 h-4 w-4 p-0 flex items-center justify-center text-[8px] bg-destructive">{unreadCount}</Badge>
@@ -87,15 +80,9 @@ const ThemedBottomNav = () => {
                 isActive(path) ? "text-primary" : "text-muted-foreground"
               }`}
             >
-              {label === "Sell" ? (
-                <div className="w-10 h-10 -mt-5 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center text-primary-foreground shadow-[0_0_20px_hsl(var(--primary)/0.4)]">
-                  <Icon size={20} />
-                </div>
-              ) : (
-                <div className={`p-1 rounded-lg ${isActive(path) ? "bg-primary/10" : ""}`}>
-                  <Icon size={17} />
-                </div>
-              )}
+              <div className={`p-1 rounded-lg ${isActive(path) ? "bg-primary/10" : ""}`}>
+                <Icon size={17} />
+              </div>
               <span className="text-[9px]">{label}</span>
               {label === "Chat" && unreadCount > 0 && (
                 <Badge className="absolute -top-1 -right-0.5 h-4 w-4 p-0 flex items-center justify-center text-[8px] bg-accent text-accent-foreground">{unreadCount}</Badge>
@@ -119,13 +106,7 @@ const ThemedBottomNav = () => {
               isActive(path) ? "text-primary" : "text-muted-foreground"
             }`}
           >
-            {label === "Sell" ? (
-              <div className="w-10 h-10 -mt-5 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white shadow-lg">
-                <Icon size={20} />
-              </div>
-            ) : (
-              <Icon size={18} />
-            )}
+            <Icon size={18} />
             <span className="text-[9px]">{label}</span>
             {label === "Chat" && unreadCount > 0 && (
               <Badge className="absolute -top-1 -right-0.5 h-4 w-4 p-0 flex items-center justify-center text-[8px] bg-destructive">{unreadCount}</Badge>
