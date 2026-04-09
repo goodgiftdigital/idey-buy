@@ -10,18 +10,19 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Users, Settings, Image, Bell, Shield, Wallet, FolderPlus, Upload, Link, Search, Trash2, ShieldOff, Palette, Megaphone, CheckCircle, XCircle, Clock } from "lucide-react";
+import { ArrowLeft, Users, Settings, Image, Bell, Shield, Wallet, FolderPlus, Upload, Link, Search, Trash2, ShieldOff, Palette, Megaphone, CheckCircle, XCircle, Clock, ShieldCheck, FileText, DollarSign, BookOpen } from "lucide-react";
 
 const AdminDashboard = () => {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const [users, setUsers] = useState<any[]>([]);
-  const [listings, setListings] = useState<any[]>([]);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [sliders, setSliders] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [userRoles, setUserRoles] = useState<any[]>([]);
-  const [platformAds, setPlatformAds] = useState<any[]>([]);
+  const [promoterApps, setPromoterApps] = useState<any[]>([]);
+  const [allBookings, setAllBookings] = useState<any[]>([]);
+  const [templates, setTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [userSearch, setUserSearch] = useState("");
 
@@ -41,28 +42,33 @@ const AdminDashboard = () => {
   const [catName, setCatName] = useState("");
   const [catIcon, setCatIcon] = useState("");
   const [catDesc, setCatDesc] = useState("");
+  const [tplTitle, setTplTitle] = useState("");
+  const [tplCategory, setTplCategory] = useState("Product Sales");
+  const [tplContent, setTplContent] = useState("");
 
   useEffect(() => {
     if (!user || !isAdmin) { navigate("/"); return; }
     const load = async () => {
-      const [{ data: u }, { data: l }, { data: s }, { data: sl }, { data: cats }, { data: roles }, { data: pAds }] = await Promise.all([
+      const [{ data: u }, { data: s }, { data: sl }, { data: cats }, { data: roles }, { data: pa }, { data: bk }, { data: tpl }] = await Promise.all([
         supabase.from("profiles").select("*").order("created_at", { ascending: false }),
-        supabase.from("group_listings").select("*, categories(name), profiles!group_listings_owner_id_fkey(username)").order("created_at", { ascending: false }),
         supabase.from("admin_settings").select("*"),
         supabase.from("sliders").select("*").order("sort_order"),
         supabase.from("categories").select("*").order("name"),
         supabase.from("user_roles").select("*"),
-        supabase.from("platform_ads").select("*").order("created_at", { ascending: false }),
+        supabase.from("promoter_profiles").select("*").order("created_at", { ascending: false }),
+        supabase.from("bookings").select("*, promoter_groups(group_name), promoter_profiles(brand_name), profiles:business_id(username)").order("created_at", { ascending: false }),
+        supabase.from("promotion_templates").select("*").order("category"),
       ]);
       setUsers(u || []);
-      setListings(l || []);
       const settingsMap: Record<string, string> = {};
       s?.forEach((item) => { settingsMap[item.key] = item.value; });
       setSettings(settingsMap);
       setSliders(sl || []);
       setCategories(cats || []);
       setUserRoles(roles || []);
-      setPlatformAds(pAds || []);
+      setPromoterApps(pa || []);
+      setAllBookings(bk || []);
+      setTemplates(tpl || []);
       setLoading(false);
     };
     load();
@@ -81,9 +87,7 @@ const AdminDashboard = () => {
 
   const sendNotification = async () => {
     if (!notifTitle || !notifMessage) return;
-    const inserts = users.map((u) => ({
-      user_id: u.id, title: notifTitle, message: notifMessage, type: notifType,
-    }));
+    const inserts = users.map((u) => ({ user_id: u.id, title: notifTitle, message: notifMessage, type: notifType }));
     await supabase.from("notifications").insert(inserts);
     toast({ title: "Notification sent to all users! 📢" });
     setNotifTitle(""); setNotifMessage("");
@@ -92,7 +96,6 @@ const AdminDashboard = () => {
   const createSlider = async () => {
     if (!sliderTitle || !user) return;
     let imageUrl = sliderImage;
-
     if (sliderImageMode === "upload" && sliderFile) {
       const ext = sliderFile.name.split(".").pop();
       const path = `admin/${Date.now()}.${ext}`;
@@ -101,16 +104,10 @@ const AdminDashboard = () => {
       const { data: urlData } = supabase.storage.from("slider-images").getPublicUrl(path);
       imageUrl = urlData.publicUrl;
     }
-
     if (!imageUrl) { toast({ title: "Image required", variant: "destructive" }); return; }
-
     const expires = new Date();
     expires.setDate(expires.getDate() + parseInt(sliderDays));
-    await supabase.from("sliders").insert({
-      created_by: user.id, title: sliderTitle, description: sliderDesc,
-      image_url: imageUrl, link: sliderLink, is_admin_created: true,
-      expires_at: expires.toISOString(),
-    });
+    await supabase.from("sliders").insert({ created_by: user.id, title: sliderTitle, description: sliderDesc, image_url: imageUrl, link: sliderLink, is_admin_created: true, expires_at: expires.toISOString() });
     toast({ title: "Slider created! 🖼️" });
     setSliderTitle(""); setSliderDesc(""); setSliderImage(""); setSliderLink(""); setSliderFile(null);
     const { data } = await supabase.from("sliders").select("*").order("sort_order");
@@ -124,9 +121,7 @@ const AdminDashboard = () => {
     if (!targetUser) { toast({ title: "User not found", variant: "destructive" }); return; }
     await supabase.from("profiles").update({ credit_balance: targetUser.credit_balance + amount }).eq("id", fundUserId);
     await supabase.from("credit_transactions").insert({ user_id: fundUserId, amount, type: "fund", description: "Admin funding" });
-    await supabase.from("notifications").insert({
-      user_id: fundUserId, title: "💰 Credits Added!", message: `Admin added ${amount} credits to your wallet.`, type: "credit",
-    });
+    await supabase.from("notifications").insert({ user_id: fundUserId, title: "💰 Credits Added!", message: `Admin added ${amount} credits to your wallet.`, type: "credit" });
     setUsers((prev) => prev.map((u) => u.id === fundUserId ? { ...u, credit_balance: u.credit_balance + amount } : u));
     toast({ title: `Funded ${amount} credits to ${targetUser.username}! ✅` });
     setFundUserId(""); setFundAmount("");
@@ -136,13 +131,6 @@ const AdminDashboard = () => {
     await supabase.from("sliders").delete().eq("id", id);
     setSliders((prev) => prev.filter((s) => s.id !== id));
     toast({ title: "Slider deleted" });
-  };
-
-  const toggleListing = async (id: string, status: string) => {
-    const newStatus = status === "active" ? "expired" : "active";
-    await supabase.from("group_listings").update({ status: newStatus }).eq("id", id);
-    setListings((prev) => prev.map((l) => l.id === id ? { ...l, status: newStatus } : l));
-    toast({ title: `Listing ${newStatus}` });
   };
 
   const makeAdmin = async (userId: string) => {
@@ -177,27 +165,78 @@ const AdminDashboard = () => {
 
   const isUserAdmin = (userId: string) => userRoles.some((r) => r.user_id === userId && r.role === "admin");
 
-  const approveAd = async (adId: string) => {
-    await supabase.from("platform_ads").update({ status: "active", published_at: new Date().toISOString(), expires_at: new Date(Date.now() + (platformAds.find(a => a.id === adId)?.duration_days || 7) * 86400000).toISOString() }).eq("id", adId);
-    await supabase.functions.invoke("publish-ad", { body: { action: "publish", ad_id: adId } });
-    setPlatformAds(prev => prev.map(a => a.id === adId ? { ...a, status: "active" } : a));
-    toast({ title: "Ad approved & published! ✅" });
+  // Promoter approval
+  const approvePromoter = async (id: string) => {
+    await supabase.from("promoter_profiles").update({ verification_status: "approved", is_verified: true }).eq("id", id);
+    const pp = promoterApps.find(p => p.id === id);
+    if (pp) {
+      await supabase.from("notifications").insert({ user_id: pp.user_id, title: "🎉 You're Approved!", message: "Your promoter profile has been verified. You can now add groups and receive bookings!", type: "system", link: "/promoter/dashboard" });
+    }
+    setPromoterApps(prev => prev.map(p => p.id === id ? { ...p, verification_status: "approved", is_verified: true } : p));
+    toast({ title: "Promoter approved! ✅" });
   };
 
-  const rejectAd = async (adId: string) => {
-    await supabase.from("platform_ads").update({ status: "rejected" }).eq("id", adId);
-    setPlatformAds(prev => prev.map(a => a.id === adId ? { ...a, status: "rejected" } : a));
-    toast({ title: "Ad rejected" });
+  const rejectPromoter = async (id: string) => {
+    await supabase.from("promoter_profiles").update({ verification_status: "rejected", is_verified: false }).eq("id", id);
+    const pp = promoterApps.find(p => p.id === id);
+    if (pp) {
+      await supabase.from("notifications").insert({ user_id: pp.user_id, title: "Application Update", message: "Your promoter application was not approved at this time.", type: "system" });
+    }
+    setPromoterApps(prev => prev.map(p => p.id === id ? { ...p, verification_status: "rejected" } : p));
+    toast({ title: "Promoter rejected" });
   };
 
-  const deleteAd = async (adId: string) => {
-    await supabase.from("platform_ads").delete().eq("id", adId);
-    setPlatformAds(prev => prev.filter(a => a.id !== adId));
-    toast({ title: "Ad deleted" });
+  // Booking dispute resolution
+  const resolveDispute = async (bookingId: string, action: "refund" | "release") => {
+    const booking = allBookings.find(b => b.id === bookingId);
+    if (!booking) return;
+    if (action === "refund") {
+      // Refund business
+      const { data: bProfile } = await supabase.from("profiles").select("credit_balance").eq("id", booking.business_id).single();
+      if (bProfile) {
+        const refund = Number(booking.amount) + Number(booking.commission);
+        await supabase.from("profiles").update({ credit_balance: bProfile.credit_balance + refund }).eq("id", booking.business_id);
+        await supabase.from("credit_transactions").insert({ user_id: booking.business_id, amount: refund, type: "refund", description: "Booking dispute refund" });
+      }
+      await supabase.from("bookings").update({ status: "completed", escrow_released: false }).eq("id", bookingId);
+    } else {
+      // Release to promoter
+      const { data: pp } = await supabase.from("promoter_profiles").select("user_id").eq("id", booking.promoter_id).single();
+      if (pp) {
+        const { data: pProfile } = await supabase.from("profiles").select("credit_balance").eq("id", pp.user_id).single();
+        if (pProfile) {
+          await supabase.from("profiles").update({ credit_balance: pProfile.credit_balance + Number(booking.amount) }).eq("id", pp.user_id);
+          await supabase.from("credit_transactions").insert({ user_id: pp.user_id, amount: Number(booking.amount), type: "earning", description: "Dispute resolved - payment released" });
+        }
+      }
+      await supabase.from("bookings").update({ status: "completed", escrow_released: true }).eq("id", bookingId);
+    }
+    toast({ title: `Dispute resolved: ${action === "refund" ? "Refunded" : "Released"} ✅` });
+    setAllBookings(prev => prev.map(b => b.id === bookingId ? { ...b, status: "completed" } : b));
   };
+
+  // Templates
+  const createTemplate = async () => {
+    if (!tplTitle || !tplContent) return;
+    const { data, error } = await supabase.from("promotion_templates").insert({ title: tplTitle, category: tplCategory, content: tplContent }).select().single();
+    if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
+    setTemplates(prev => [...prev, data]);
+    toast({ title: "Template created! ✅" });
+    setTplTitle(""); setTplContent("");
+  };
+
+  const deleteTemplate = async (id: string) => {
+    await supabase.from("promotion_templates").delete().eq("id", id);
+    setTemplates(prev => prev.filter(t => t.id !== id));
+    toast({ title: "Template deleted" });
+  };
+
   const filteredUsers = users.filter((u) =>
     !userSearch || (u.username || "").toLowerCase().includes(userSearch.toLowerCase()) || u.id.includes(userSearch)
   );
+
+  const pendingPromoters = promoterApps.filter(p => p.verification_status === "pending");
+  const disputedBookings = allBookings.filter(b => b.status === "disputed");
 
   if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
 
@@ -216,29 +255,105 @@ const AdminDashboard = () => {
             <p className="text-lg font-bold">{users.length}</p>
           </Card>
           <Card className="p-3 text-center">
-            <p className="text-xs text-muted-foreground">Listings</p>
-            <p className="text-lg font-bold">{listings.length}</p>
+            <p className="text-xs text-muted-foreground">Promoters</p>
+            <p className="text-lg font-bold">{promoterApps.filter(p => p.verification_status === "approved").length}</p>
           </Card>
           <Card className="p-3 text-center">
-            <p className="text-xs text-muted-foreground">Sliders</p>
-            <p className="text-lg font-bold">{sliders.length}</p>
+            <p className="text-xs text-muted-foreground">Bookings</p>
+            <p className="text-lg font-bold">{allBookings.length}</p>
           </Card>
           <Card className="p-3 text-center">
-            <p className="text-xs text-muted-foreground">Categories</p>
-            <p className="text-lg font-bold">{categories.length}</p>
+            <p className="text-xs text-muted-foreground">Pending</p>
+            <p className="text-lg font-bold text-accent">{pendingPromoters.length}</p>
           </Card>
         </div>
 
-        <Tabs defaultValue="users" className="w-full">
-          <TabsList className="grid grid-cols-7 w-full">
+        <Tabs defaultValue="promoters" className="w-full">
+          <TabsList className="grid grid-cols-8 w-full">
+            <TabsTrigger value="promoters" className="text-xs"><ShieldCheck size={12} /></TabsTrigger>
+            <TabsTrigger value="bookings" className="text-xs"><BookOpen size={12} /></TabsTrigger>
             <TabsTrigger value="users" className="text-xs"><Users size={12} /></TabsTrigger>
             <TabsTrigger value="fund" className="text-xs"><Wallet size={12} /></TabsTrigger>
-            <TabsTrigger value="cats" className="text-xs"><FolderPlus size={12} /></TabsTrigger>
+            <TabsTrigger value="templates" className="text-xs"><FileText size={12} /></TabsTrigger>
             <TabsTrigger value="sliders" className="text-xs"><Image size={12} /></TabsTrigger>
-            <TabsTrigger value="ads" className="text-xs"><Megaphone size={12} /></TabsTrigger>
             <TabsTrigger value="notify" className="text-xs"><Bell size={12} /></TabsTrigger>
             <TabsTrigger value="settings" className="text-xs"><Settings size={12} /></TabsTrigger>
           </TabsList>
+
+          {/* PROMOTERS TAB */}
+          <TabsContent value="promoters" className="space-y-3 mt-4">
+            <h3 className="font-bold text-sm">Promoter Applications ({promoterApps.length})</h3>
+            <div className="flex gap-2 mb-2">
+              <Badge variant="outline" className="text-[9px]">Pending: {pendingPromoters.length}</Badge>
+              <Badge variant="outline" className="text-[9px]">Approved: {promoterApps.filter(p => p.verification_status === "approved").length}</Badge>
+            </div>
+            {promoterApps.map(p => (
+              <Card key={p.id} className="p-3">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <p className="font-bold text-sm">{p.brand_name}</p>
+                      {p.is_verified && <ShieldCheck size={12} className="text-primary" />}
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">{p.whatsapp_contact}</p>
+                    {p.bio && <p className="text-[10px] text-muted-foreground line-clamp-1">{p.bio}</p>}
+                    <Badge className={`text-[7px] mt-1 ${
+                      p.verification_status === "approved" ? "bg-primary/10 text-primary" :
+                      p.verification_status === "pending" ? "bg-accent/10 text-accent" :
+                      "bg-destructive/10 text-destructive"
+                    }`}>{p.verification_status}</Badge>
+                  </div>
+                </div>
+                {p.verification_status === "pending" && (
+                  <div className="flex gap-1 mt-2">
+                    <Button size="sm" className="flex-1 text-[10px]" onClick={() => approvePromoter(p.id)}>
+                      <CheckCircle size={10} className="mr-0.5" /> Approve
+                    </Button>
+                    <Button size="sm" variant="destructive" className="flex-1 text-[10px]" onClick={() => rejectPromoter(p.id)}>
+                      <XCircle size={10} className="mr-0.5" /> Reject
+                    </Button>
+                  </div>
+                )}
+              </Card>
+            ))}
+          </TabsContent>
+
+          {/* BOOKINGS TAB */}
+          <TabsContent value="bookings" className="space-y-3 mt-4">
+            <h3 className="font-bold text-sm">All Bookings ({allBookings.length})</h3>
+            {disputedBookings.length > 0 && (
+              <Badge variant="destructive" className="text-[9px]">⚠️ {disputedBookings.length} disputed</Badge>
+            )}
+            {allBookings.map(b => (
+              <Card key={b.id} className="p-3">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="font-bold text-xs">{b.promoter_groups?.group_name || "Group"}</p>
+                    <p className="text-[9px] text-muted-foreground">
+                      Business: {b.profiles?.username} → Promoter: {b.promoter_profiles?.brand_name}
+                    </p>
+                    <Badge className={`text-[7px] mt-1 ${
+                      b.status === "completed" ? "bg-primary/10 text-primary" :
+                      b.status === "disputed" ? "bg-destructive/10 text-destructive" :
+                      b.status === "pending" ? "bg-accent/10 text-accent" :
+                      "bg-muted text-muted-foreground"
+                    }`}>{b.status}</Badge>
+                  </div>
+                  <p className="text-sm font-bold text-primary">₦{Number(b.amount).toLocaleString()}</p>
+                </div>
+                {b.status === "disputed" && (
+                  <div className="flex gap-1 mt-2">
+                    <Button size="sm" className="flex-1 text-[10px]" onClick={() => resolveDispute(b.id, "release")}>
+                      Release to Promoter
+                    </Button>
+                    <Button size="sm" variant="destructive" className="flex-1 text-[10px]" onClick={() => resolveDispute(b.id, "refund")}>
+                      Refund Business
+                    </Button>
+                  </div>
+                )}
+              </Card>
+            ))}
+          </TabsContent>
 
           {/* USERS TAB */}
           <TabsContent value="users" className="space-y-2 mt-4">
@@ -252,18 +367,14 @@ const AdminDashboard = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="font-semibold text-sm">{u.username || "No username"}</p>
-                    <p className="text-xs text-muted-foreground">Credits: {u.credit_balance}</p>
+                    <p className="text-xs text-muted-foreground">Credits: {u.credit_balance} • {u.user_type || "business"}</p>
                     {isUserAdmin(u.id) && <Badge className="text-[8px] bg-accent text-accent-foreground">Admin</Badge>}
                   </div>
                   <div className="flex gap-1">
                     {isUserAdmin(u.id) ? (
-                      <Button size="sm" variant="destructive" onClick={() => removeAdmin(u.id)} className="text-xs">
-                        <ShieldOff size={12} />
-                      </Button>
+                      <Button size="sm" variant="destructive" onClick={() => removeAdmin(u.id)} className="text-xs"><ShieldOff size={12} /></Button>
                     ) : (
-                      <Button size="sm" variant="outline" onClick={() => makeAdmin(u.id)} className="text-xs">
-                        <Shield size={12} />
-                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => makeAdmin(u.id)} className="text-xs"><Shield size={12} /></Button>
                     )}
                   </div>
                 </div>
@@ -288,46 +399,31 @@ const AdminDashboard = () => {
               <Input type="number" placeholder="10" value={fundAmount} onChange={(e) => setFundAmount(e.target.value)} />
             </div>
             <Button onClick={fundUser} className="w-full">Fund User</Button>
-
-            <h3 className="font-bold text-sm mt-6">All Listings</h3>
-            {listings.map((l) => (
-              <Card key={l.id} className="p-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-semibold text-xs">{l.title}</p>
-                    <p className="text-[10px] text-muted-foreground">
-                      by {l.profiles?.username} • {l.categories?.name} • <Badge variant={l.status === "active" ? "default" : "destructive"} className="text-[8px]">{l.status}</Badge>
-                    </p>
-                  </div>
-                  <Button size="sm" variant="outline" onClick={() => toggleListing(l.id, l.status)} className="text-[10px]">
-                    {l.status === "active" ? "Disable" : "Enable"}
-                  </Button>
-                </div>
-              </Card>
-            ))}
           </TabsContent>
 
-          {/* CATEGORIES TAB */}
-          <TabsContent value="cats" className="space-y-4 mt-4">
-            <h3 className="font-bold text-sm">Manage Categories</h3>
+          {/* TEMPLATES TAB */}
+          <TabsContent value="templates" className="space-y-4 mt-4">
+            <h3 className="font-bold text-sm">Promotion Templates</h3>
             <div className="space-y-2">
-              <Input placeholder="Category name *" value={catName} onChange={(e) => setCatName(e.target.value)} />
-              <Input placeholder="Icon emoji (e.g. 💼)" value={catIcon} onChange={(e) => setCatIcon(e.target.value)} />
-              <Input placeholder="Description (optional)" value={catDesc} onChange={(e) => setCatDesc(e.target.value)} />
-              <Button onClick={createCategory} className="w-full">Create Category</Button>
+              <Input placeholder="Template title" value={tplTitle} onChange={e => setTplTitle(e.target.value)} />
+              <select className="w-full border rounded-md p-2 text-sm bg-background" value={tplCategory} onChange={e => setTplCategory(e.target.value)}>
+                <option>Product Sales</option>
+                <option>Discount Offers</option>
+                <option>Urgent Promos</option>
+                <option>Event Announcements</option>
+              </select>
+              <Textarea placeholder="Template content..." value={tplContent} onChange={e => setTplContent(e.target.value)} rows={4} />
+              <Button onClick={createTemplate} className="w-full">Create Template</Button>
             </div>
-
-            <h3 className="font-bold text-sm mt-4">Existing Categories</h3>
-            {categories.map((c) => (
-              <Card key={c.id} className="p-3">
-                <div className="flex items-center justify-between">
+            <h3 className="font-bold text-sm mt-4">Existing Templates ({templates.length})</h3>
+            {templates.map(t => (
+              <Card key={t.id} className="p-3">
+                <div className="flex items-start justify-between">
                   <div>
-                    <p className="font-semibold text-sm">{c.icon} {c.name}</p>
-                    {c.description && <p className="text-xs text-muted-foreground">{c.description}</p>}
+                    <p className="font-bold text-xs">{t.title}</p>
+                    <Badge variant="secondary" className="text-[8px]">{t.category}</Badge>
                   </div>
-                  <Button size="sm" variant="destructive" onClick={() => deleteCategory(c.id)}>
-                    <Trash2 size={12} />
-                  </Button>
+                  <Button size="sm" variant="destructive" onClick={() => deleteTemplate(t.id)}><Trash2 size={12} /></Button>
                 </div>
               </Card>
             ))}
@@ -339,7 +435,6 @@ const AdminDashboard = () => {
             <div className="space-y-2">
               <Input placeholder="Slider title" value={sliderTitle} onChange={(e) => setSliderTitle(e.target.value)} />
               <Textarea placeholder="Description" value={sliderDesc} onChange={(e) => setSliderDesc(e.target.value)} rows={2} />
-
               <div className="flex gap-2">
                 <Button type="button" size="sm" variant={sliderImageMode === "upload" ? "default" : "outline"} onClick={() => setSliderImageMode("upload")}>
                   <Upload size={14} className="mr-1" /> Upload
@@ -348,75 +443,24 @@ const AdminDashboard = () => {
                   <Link size={14} className="mr-1" /> URL
                 </Button>
               </div>
-
               {sliderImageMode === "upload" ? (
                 <Input type="file" accept="image/*" onChange={(e) => setSliderFile(e.target.files?.[0] || null)} />
               ) : (
                 <Input placeholder="Image URL" value={sliderImage} onChange={(e) => setSliderImage(e.target.value)} />
               )}
-
               <Input placeholder="Link (optional)" value={sliderLink} onChange={(e) => setSliderLink(e.target.value)} />
               <Input type="number" placeholder="Duration (days)" value={sliderDays} onChange={(e) => setSliderDays(e.target.value)} />
               <Button onClick={createSlider} className="w-full">Create Slider</Button>
             </div>
-
             <h3 className="font-bold text-sm mt-4">Active Sliders</h3>
             {sliders.map((s) => (
               <Card key={s.id} className="p-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     {s.image_url && <img src={s.image_url} alt={s.title} className="w-12 h-8 rounded object-cover" />}
-                    <div>
-                      <p className="font-semibold text-xs">{s.title}</p>
-                      <p className="text-[10px] text-muted-foreground">{s.is_admin_created ? "Admin" : "User"}</p>
-                    </div>
+                    <p className="font-semibold text-xs">{s.title}</p>
                   </div>
-                  <Button size="sm" variant="destructive" onClick={() => deleteSlider(s.id)} className="text-xs">
-                    <Trash2 size={12} />
-                  </Button>
-                </div>
-              </Card>
-            ))}
-          </TabsContent>
-
-          {/* ADS TAB */}
-          <TabsContent value="ads" className="space-y-3 mt-4">
-            <h3 className="font-bold text-sm">Manage Adverts ({platformAds.length})</h3>
-            <div className="flex gap-2 mb-2">
-              <Badge variant="outline" className="text-[9px]">Pending: {platformAds.filter(a => a.status === "pending").length}</Badge>
-              <Badge variant="outline" className="text-[9px]">Active: {platformAds.filter(a => a.status === "active").length}</Badge>
-            </div>
-            {platformAds.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-6">No ads submitted yet</p>
-            ) : platformAds.map((ad) => (
-              <Card key={ad.id} className="p-3">
-                <div className="flex items-start gap-2">
-                  {ad.image_url && <img src={ad.image_url} alt="" className="w-12 h-10 rounded object-cover shrink-0" />}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-xs line-clamp-1">{ad.title}</p>
-                    <p className="text-[9px] text-muted-foreground line-clamp-1">{ad.target_url}</p>
-                    <div className="flex items-center gap-1 mt-0.5">
-                      <Badge className={`text-[7px] ${ad.status === "active" ? "bg-primary/10 text-primary" : ad.status === "pending" ? "bg-accent/10 text-accent" : "bg-destructive/10 text-destructive"}`}>
-                        {ad.status}
-                      </Badge>
-                      <span className="text-[8px] text-muted-foreground">{ad.duration_days}d • {ad.credit_cost}cr</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex gap-1 mt-2">
-                  {ad.status === "pending" && (
-                    <>
-                      <Button size="sm" className="text-[10px] flex-1" onClick={() => approveAd(ad.id)}>
-                        <CheckCircle size={10} className="mr-0.5" /> Approve
-                      </Button>
-                      <Button size="sm" variant="destructive" className="text-[10px] flex-1" onClick={() => rejectAd(ad.id)}>
-                        <XCircle size={10} className="mr-0.5" /> Reject
-                      </Button>
-                    </>
-                  )}
-                  <Button size="sm" variant="outline" className="text-[10px]" onClick={() => deleteAd(ad.id)}>
-                    <Trash2 size={10} />
-                  </Button>
+                  <Button size="sm" variant="destructive" onClick={() => deleteSlider(s.id)}><Trash2 size={12} /></Button>
                 </div>
               </Card>
             ))}
@@ -450,63 +494,43 @@ const AdminDashboard = () => {
                   key={t.id}
                   onClick={() => updateSetting("site_theme", t.id)}
                   className={`rounded-xl border-2 p-3 text-center transition-all ${
-                    (settings["site_theme"] || "lagos-gold") === t.id
-                      ? "border-primary ring-2 ring-primary/30 shadow-lg"
-                      : "border-border hover:border-primary/50"
+                    (settings["site_theme"] || "lagos-gold") === t.id ? "border-primary ring-2 ring-primary/30 shadow-lg" : "border-border hover:border-primary/50"
                   }`}
                 >
                   <div className={`h-8 rounded-lg bg-gradient-to-r ${t.colors} mb-2`} />
                   <p className="font-bold text-[10px]">{t.label}</p>
-                  <p className="text-[8px] text-muted-foreground">{t.desc}</p>
                 </button>
               ))}
             </div>
+
+            <h3 className="font-bold text-sm mt-6">💰 Marketplace Settings</h3>
+            {[
+              { key: "commission_percent", label: "Commission %", default: "10" },
+              { key: "escrow_auto_release_hours", label: "Auto-Release Hours", default: "48" },
+              { key: "featured_promoter_cost", label: "Featured Promoter Cost (credits)", default: "10" },
+              { key: "daily_login_credits", label: "Daily Login Credits", default: "1" },
+            ].map(({ key, label, default: def }) => (
+              <div key={key} className="flex items-center gap-2">
+                <Label className="text-xs flex-1">{label}</Label>
+                <Input className="w-20 text-center text-sm" value={settings[key] ?? def} onChange={(e) => setSettings((prev) => ({ ...prev, [key]: e.target.value }))} />
+                <Button size="sm" variant="outline" onClick={() => updateSetting(key, settings[key] ?? def)}>Save</Button>
+              </div>
+            ))}
 
             <h3 className="font-bold text-sm mt-6">📢 GGD Ad Network</h3>
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <Label className="text-xs flex-1">GGD API Key</Label>
-                <Input
-                  className="w-40 text-xs"
-                  type="password"
-                  placeholder="Enter API key"
-                  value={settings["ggd_api_key"] ?? ""}
-                  onChange={(e) => setSettings((prev) => ({ ...prev, ggd_api_key: e.target.value }))}
-                />
+                <Input className="w-40 text-xs" type="password" placeholder="Enter API key" value={settings["ggd_api_key"] ?? ""} onChange={(e) => setSettings((prev) => ({ ...prev, ggd_api_key: e.target.value }))} />
                 <Button size="sm" variant="outline" onClick={() => updateSetting("ggd_api_key", settings["ggd_api_key"] ?? "")}>Save</Button>
               </div>
               <div className="flex items-center gap-2">
                 <Label className="text-xs flex-1">Auto-Approve Ads</Label>
-                <Button
-                  size="sm"
-                  variant={settings["ad_auto_approve"] === "true" ? "default" : "outline"}
-                  onClick={() => updateSetting("ad_auto_approve", settings["ad_auto_approve"] === "true" ? "false" : "true")}
-                  className="text-xs"
-                >
+                <Button size="sm" variant={settings["ad_auto_approve"] === "true" ? "default" : "outline"} onClick={() => updateSetting("ad_auto_approve", settings["ad_auto_approve"] === "true" ? "false" : "true")} className="text-xs">
                   {settings["ad_auto_approve"] === "true" ? "ON ✅" : "OFF"}
                 </Button>
               </div>
             </div>
-
-            <h3 className="font-bold text-sm mt-6">Platform Settings</h3>
-            {[
-              { key: "listing_credit_cost", label: "Listing Credit Cost", default: "2" },
-              { key: "feature_credit_cost", label: "Feature Credit Cost", default: "5" },
-              { key: "feature_duration_days", label: "Feature Duration (days)", default: "7" },
-              { key: "daily_login_credits", label: "Daily Login Credits", default: "1" },
-              { key: "share_earn_credits", label: "Share Earn Credits", default: "1" },
-              { key: "ad_credit_per_day", label: "Ad Credit/Day", default: "1" },
-            ].map(({ key, label, default: def }) => (
-              <div key={key} className="flex items-center gap-2">
-                <Label className="text-xs flex-1">{label}</Label>
-                <Input
-                  className="w-20 text-center text-sm"
-                  value={settings[key] ?? def}
-                  onChange={(e) => setSettings((prev) => ({ ...prev, [key]: e.target.value }))}
-                />
-                <Button size="sm" variant="outline" onClick={() => updateSetting(key, settings[key] ?? def)}>Save</Button>
-              </div>
-            ))}
           </TabsContent>
         </Tabs>
       </div>
