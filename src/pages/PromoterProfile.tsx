@@ -25,7 +25,7 @@ const PromoterProfile = () => {
         supabase.from("promoter_groups").select("*").eq("promoter_id", id).eq("is_active", true),
         supabase.from("reviews").select("*, profiles:business_id(username)").eq("promoter_id", id).order("created_at", { ascending: false }).limit(10),
       ]);
-      let prof = p;
+      let prof: any = p;
       if (p) {
         const { data: userProfile } = await supabase.from("profiles").select("avatar_url, username").eq("id", p.user_id).maybeSingle();
         prof = { ...p, profiles: userProfile };
