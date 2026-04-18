@@ -9,68 +9,56 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/use-toast";
-import ThemedListingCard from "@/components/themed/ThemedListingCard";
-import { LogOut, Edit, Wallet, Star, Trash2, Pencil } from "lucide-react";
+import { LogOut, Edit, Wallet, Camera, Megaphone, Briefcase, ShieldCheck } from "lucide-react";
 
 const ProfilePage = () => {
-  const { user, profile, creditBalance, signOut, refreshProfile, refreshCredits, isAdmin } = useAuth();
+  const { user, profile, creditBalance, signOut, refreshProfile, isAdmin, isPromoter, promoterProfile } = useAuth();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
-  const [myListings, setMyListings] = useState<any[]>([]);
-  const [form, setForm] = useState({ username: "", full_name: "", phone: "" });
-  const [featuringId, setFeaturingId] = useState<string | null>(null);
-  const [featureCost, setFeatureCost] = useState(5);
-  const [featureDays, setFeatureDays] = useState(7);
+  const [uploading, setUploading] = useState(false);
+  const [form, setForm] = useState({ username: "", full_name: "", phone: "", business_name: "" });
 
   useEffect(() => {
     if (!user) { navigate("/auth"); return; }
-    if (profile) setForm({ username: profile.username || "", full_name: profile.full_name || "", phone: profile.phone || "" });
-    supabase.from("group_listings").select("*, categories(name, icon)").eq("owner_id", user.id).order("created_at", { ascending: false })
-      .then(({ data }) => setMyListings(data || []));
-    supabase.from("admin_settings").select("key, value").in("key", ["feature_credit_cost", "feature_duration_days"])
-      .then(({ data }) => {
-        data?.forEach((s) => {
-          if (s.key === "feature_credit_cost") setFeatureCost(parseInt(s.value));
-          if (s.key === "feature_duration_days") setFeatureDays(parseInt(s.value));
-        });
-      });
+    if (profile) setForm({
+      username: profile.username || "",
+      full_name: profile.full_name || "",
+      phone: profile.phone || "",
+      business_name: profile.business_name || "",
+    });
   }, [user, profile]);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!user || !e.target.files?.[0]) return;
+    const file = e.target.files[0];
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Image too large", description: "Max 5MB", variant: "destructive" });
+      return;
+    }
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `${user.id}/avatar-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+      await supabase.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", user.id);
+      await refreshProfile();
+      toast({ title: "Profile photo updated ✅" });
+    } catch (err: any) {
+      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleSave = async () => {
     if (!user) return;
     const { error } = await supabase.from("profiles").update(form).eq("id", user.id);
     if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
-    toast({ title: "Profile updated! ✅" });
+    toast({ title: "Profile updated ✅" });
     setEditing(false);
     await refreshProfile();
-  };
-
-  const handleFeature = async (listingId: string) => {
-    if (!user) return;
-    if (creditBalance < featureCost) {
-      toast({ title: "Insufficient credits", description: `Need ${featureCost} credits`, variant: "destructive" });
-      return;
-    }
-    setFeaturingId(listingId);
-    const until = new Date();
-    until.setDate(until.getDate() + featureDays);
-    await supabase.from("group_listings").update({ is_featured: true, featured_until: until.toISOString() }).eq("id", listingId);
-    await supabase.from("profiles").update({ credit_balance: creditBalance - featureCost }).eq("id", user.id);
-    await supabase.from("credit_transactions").insert({
-      user_id: user.id, amount: -featureCost, type: "spend", description: "Featured a listing",
-    });
-    await refreshCredits();
-    toast({ title: "Listing featured! 🌟", description: `Featured for ${featureDays} days. All users notified!` });
-    setFeaturingId(null);
-    setMyListings((prev) => prev.map((l) => l.id === listingId ? { ...l, is_featured: true } : l));
-  };
-
-  const handleDelete = async (listingId: string) => {
-    if (!confirm("Are you sure you want to delete this listing?")) return;
-    const { error } = await supabase.from("group_listings").delete().eq("id", listingId).eq("owner_id", user!.id);
-    if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
-    setMyListings((prev) => prev.filter((l) => l.id !== listingId));
-    toast({ title: "Listing deleted" });
   };
 
   const handleLogout = async () => {
@@ -79,16 +67,29 @@ const ProfilePage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background pb-20 animate-fade-in">
       <ThemedTopBar />
       <div className="p-4 space-y-4">
         <Card className="p-4">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-xl">
-              {(profile?.username || "U")[0].toUpperCase()}
+            <div className="relative">
+              {profile?.avatar_url ? (
+                <img src={profile.avatar_url} alt="Avatar" className="w-16 h-16 rounded-full object-cover border-2 border-primary" />
+              ) : (
+                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-primary-foreground font-bold text-2xl">
+                  {(profile?.username || profile?.full_name || "U")[0].toUpperCase()}
+                </div>
+              )}
+              <label className="absolute bottom-0 right-0 bg-primary text-primary-foreground rounded-full p-1.5 cursor-pointer shadow-md hover:scale-110 transition-transform">
+                <Camera size={11} />
+                <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={uploading} />
+              </label>
             </div>
             <div className="flex-1">
-              <h2 className="font-bold">{profile?.username || "User"}</h2>
+              <h2 className="font-bold flex items-center gap-1.5">
+                {profile?.full_name || profile?.username || "User"}
+                {isPromoter && promoterProfile?.is_verified && <ShieldCheck size={14} className="text-primary" />}
+              </h2>
               <p className="text-xs text-muted-foreground">{user?.email}</p>
               <div className="flex items-center gap-1 text-xs text-accent mt-1 font-bold">
                 <Wallet size={12} /> {creditBalance} credits
@@ -99,8 +100,10 @@ const ProfilePage = () => {
             </Button>
           </div>
 
+          {uploading && <p className="text-[10px] text-center text-muted-foreground mb-2">Uploading photo...</p>}
+
           {editing && (
-            <div className="space-y-3 border-t pt-4">
+            <div className="space-y-3 border-t pt-4 animate-fade-in">
               <div className="space-y-1">
                 <Label className="text-xs">Username</Label>
                 <Input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
@@ -108,6 +111,10 @@ const ProfilePage = () => {
               <div className="space-y-1">
                 <Label className="text-xs">Full Name</Label>
                 <Input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Business Name</Label>
+                <Input value={form.business_name} onChange={(e) => setForm({ ...form, business_name: e.target.value })} />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">WhatsApp Number</Label>
@@ -118,39 +125,28 @@ const ProfilePage = () => {
           )}
         </Card>
 
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="outline" className="h-auto py-3 flex flex-col gap-1 hover:scale-[1.02] transition-transform" onClick={() => navigate("/bookings")}>
+            <Briefcase size={18} className="text-primary" />
+            <span className="text-xs">My Bookings</span>
+          </Button>
+          {isPromoter || promoterProfile ? (
+            <Button variant="outline" className="h-auto py-3 flex flex-col gap-1 hover:scale-[1.02] transition-transform" onClick={() => navigate("/promoter/dashboard")}>
+              <ShieldCheck size={18} className="text-accent" />
+              <span className="text-xs">Promoter Hub</span>
+            </Button>
+          ) : (
+            <Button variant="outline" className="h-auto py-3 flex flex-col gap-1 hover:scale-[1.02] transition-transform" onClick={() => navigate("/promoter/apply")}>
+              <Megaphone size={18} className="text-accent" />
+              <span className="text-xs">Become Promoter</span>
+            </Button>
+          )}
+        </div>
+
         {isAdmin && (
           <Button variant="outline" className="w-full border-accent text-accent" onClick={() => navigate("/admin")}>
             🛡️ Admin Dashboard
           </Button>
-        )}
-
-        <h2 className="font-bold text-sm">My Listings ({myListings.length})</h2>
-        {myListings.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground text-sm">
-            <p>No listings yet</p>
-            <Button size="sm" className="mt-2" onClick={() => navigate("/create-listing")}>Create Listing</Button>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {myListings.map((l) => (
-              <div key={l.id}>
-                <ThemedListingCard listing={l} />
-                <div className="flex gap-2 mt-1">
-                  <Button size="sm" variant="outline" className="flex-1 text-xs" onClick={() => navigate(`/edit-listing/${l.id}`)}>
-                    <Pencil size={12} className="mr-1" /> Edit
-                  </Button>
-                  <Button size="sm" variant="destructive" className="text-xs" onClick={() => handleDelete(l.id)}>
-                    <Trash2 size={12} />
-                  </Button>
-                  {!l.is_featured && (
-                    <Button size="sm" variant="outline" className="flex-1 text-xs border-accent text-accent" onClick={() => handleFeature(l.id)} disabled={featuringId === l.id}>
-                      <Star size={12} className="mr-1" /> Feature ({featureCost}cr)
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
         )}
 
         <Button variant="destructive" className="w-full" onClick={handleLogout}>
