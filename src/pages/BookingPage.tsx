@@ -4,36 +4,41 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
-import { ArrowLeft, Users, Upload, CreditCard, CheckCircle } from "lucide-react";
+import { ArrowLeft, Users, Upload, CheckCircle, Image as ImageIcon, Link as LinkIcon, X } from "lucide-react";
 
 const BookingPage = () => {
   const { groupId } = useParams();
   const navigate = useNavigate();
   const { user, creditBalance, refreshCredits } = useAuth();
-  const [group, setGroup] = useState<any>(null);
-  const [promoter, setPromoter] = useState<any>(null);
+  const [groups, setGroups] = useState<any[]>([]);
   const [templates, setTemplates] = useState<any[]>([]);
   const [step, setStep] = useState(1);
   const [adContent, setAdContent] = useState("");
+  const [adLink, setAdLink] = useState("");
+  const [flyerUrl, setFlyerUrl] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [commission, setCommission] = useState(10);
   const [loading, setLoading] = useState(true);
   const [booking, setBooking] = useState(false);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+
+  const groupIds = (groupId || "").split(",").filter(Boolean);
 
   useEffect(() => {
     if (!user) { navigate("/auth"); return; }
-    if (!groupId) return;
+    if (groupIds.length === 0) return;
     const load = async () => {
       const [{ data: g }, { data: t }, { data: s }] = await Promise.all([
-        supabase.from("promoter_groups").select("*, promoter_profiles(*)").eq("id", groupId).single(),
+        supabase.from("promoter_groups").select("*, promoter_profiles(*)").in("id", groupIds),
         supabase.from("promotion_templates").select("*").eq("is_active", true),
         supabase.from("admin_settings").select("value").eq("key", "commission_percent").maybeSingle(),
       ]);
-      setGroup(g);
-      setPromoter(g?.promoter_profiles);
+      setGroups(g || []);
       setTemplates(t || []);
       setCommission(parseInt(s?.value || "10"));
       setLoading(false);
@@ -41,15 +46,38 @@ const BookingPage = () => {
     load();
   }, [groupId, user]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
-  if (!group) return <div className="min-h-screen flex items-center justify-center">Group not found</div>;
+  const handleFlyerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!user || !e.target.files?.[0]) return;
+    const file = e.target.files[0];
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Image too large", description: "Max 5MB", variant: "destructive" });
+      return;
+    }
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `${user.id}/flyer-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("ad-content").upload(path, file);
+      if (upErr) throw upErr;
+      const { data } = supabase.storage.from("ad-content").getPublicUrl(path);
+      setFlyerUrl(data.publicUrl);
+      toast({ title: "Flyer uploaded ✅" });
+    } catch (err: any) {
+      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
 
-  const price = Number(group.price_per_post);
-  const commissionAmount = Math.ceil(price * commission / 100);
-  const total = price + commissionAmount;
+  if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (groups.length === 0) return <div className="min-h-screen flex items-center justify-center">Groups not found</div>;
+
+  const subtotal = groups.reduce((s, g) => s + Number(g.price_per_post), 0);
+  const commissionAmount = Math.ceil(subtotal * commission / 100);
+  const total = subtotal + commissionAmount;
 
   const handleBook = async () => {
-    if (!user || !promoter) return;
+    if (!user) return;
     if (creditBalance < total) {
       toast({ title: "Insufficient credits", description: `You need ${total} credits. You have ${creditBalance}.`, variant: "destructive" });
       return;
@@ -61,35 +89,53 @@ const BookingPage = () => {
 
     setBooking(true);
     try {
-      // Deduct credits
+      // Build full ad message including link
+      const fullContent = adLink.trim() ? `${adContent.trim()}\n\n🔗 ${adLink.trim()}` : adContent.trim();
+
+      // Deduct credits once for the whole campaign
       await supabase.from("profiles").update({ credit_balance: creditBalance - total }).eq("id", user.id);
       await supabase.from("credit_transactions").insert({
-        user_id: user.id, amount: -total, type: "booking", description: `Booking: ${group.group_name}`,
+        user_id: user.id,
+        amount: -total,
+        type: "booking",
+        description: `Booking ${groups.length} group${groups.length > 1 ? "s" : ""}`,
       });
 
-      // Create booking
-      const { error } = await supabase.from("bookings").insert({
-        business_id: user.id,
-        promoter_id: promoter.id,
-        group_id: group.id,
-        ad_content: adContent.trim(),
-        amount: price,
-        commission: commissionAmount,
-        status: "pending",
+      // Create one booking per group
+      const bookingsToInsert = groups.map(g => {
+        const price = Number(g.price_per_post);
+        const groupCommission = Math.ceil(price * commission / 100);
+        return {
+          business_id: user.id,
+          promoter_id: g.promoter_id,
+          group_id: g.id,
+          ad_content: fullContent,
+          ad_image_url: flyerUrl,
+          amount: price,
+          commission: groupCommission,
+          status: "pending",
+        };
       });
+      const { error } = await supabase.from("bookings").insert(bookingsToInsert);
       if (error) throw error;
 
-      // Notify promoter
-      await supabase.from("notifications").insert({
-        user_id: promoter.user_id,
-        title: "📢 New Booking!",
-        message: `You have a new promotion booking for "${group.group_name}"`,
-        type: "booking",
-        link: "/promoter/dashboard",
-      });
+      // Notify each promoter (dedup)
+      const notified = new Set<string>();
+      for (const g of groups) {
+        const promoterUserId = g.promoter_profiles?.user_id;
+        if (!promoterUserId || notified.has(promoterUserId)) continue;
+        notified.add(promoterUserId);
+        await supabase.from("notifications").insert({
+          user_id: promoterUserId,
+          title: "📢 New Booking!",
+          message: `You have a new promotion booking for "${g.group_name}"`,
+          type: "booking",
+          link: "/promoter/dashboard",
+        });
+      }
 
       await refreshCredits();
-      toast({ title: "Booking confirmed! 🎉", description: "The promoter will be notified." });
+      toast({ title: "Booking confirmed! 🎉", description: `${groups.length} booking${groups.length > 1 ? "s" : ""} created.` });
       setStep(3);
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -105,7 +151,7 @@ const BookingPage = () => {
         <span className="font-bold">Book Promotion</span>
       </div>
 
-      {/* Steps indicator */}
+      {/* Steps */}
       <div className="flex items-center justify-center gap-2 py-4">
         {[1, 2, 3].map(s => (
           <div key={s} className="flex items-center gap-1">
@@ -118,29 +164,26 @@ const BookingPage = () => {
       </div>
 
       <div className="px-4 space-y-4">
-        {/* Step 1: Group details */}
+        {/* Step 1 */}
         {step === 1 && (
           <>
-            <Card className="p-4">
-              <h3 className="font-bold">{group.group_name}</h3>
-              <p className="text-xs text-muted-foreground">{group.niche}</p>
-              <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
-                <span className="flex items-center gap-0.5"><Users size={12} /> {group.members_count}</span>
-                <span>👁 {group.avg_views} views</span>
-                <span>💬 {group.avg_replies} replies</span>
-              </div>
-              {promoter && (
-                <div className="mt-3 pt-3 border-t">
-                  <p className="text-xs">Promoter: <span className="font-bold">{promoter.brand_name}</span></p>
-                  {promoter.is_verified && <Badge className="text-[8px] mt-1 bg-primary/10 text-primary">✅ Verified</Badge>}
+            <Card className="p-4 space-y-2">
+              <h3 className="font-bold text-sm">Selected Groups ({groups.length})</h3>
+              {groups.map(g => (
+                <div key={g.id} className="flex items-center justify-between text-xs border-b last:border-0 pb-2 last:pb-0">
+                  <div>
+                    <p className="font-bold">{g.group_name}</p>
+                    <p className="text-muted-foreground text-[10px]">{g.niche} • {g.members_count} members</p>
+                  </div>
+                  <span className="font-bold text-primary">₦{Number(g.price_per_post).toLocaleString()}</span>
                 </div>
-              )}
+              ))}
             </Card>
 
             <Card className="p-4">
               <h4 className="font-bold text-sm mb-2">Pricing</h4>
               <div className="space-y-1 text-sm">
-                <div className="flex justify-between"><span className="text-muted-foreground">Post price</span><span>₦{price.toLocaleString()}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Subtotal ({groups.length} post{groups.length > 1 ? "s" : ""})</span><span>₦{subtotal.toLocaleString()}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Platform fee ({commission}%)</span><span>₦{commissionAmount.toLocaleString()}</span></div>
                 <div className="flex justify-between font-bold border-t pt-1 mt-1"><span>Total</span><span className="text-primary">₦{total.toLocaleString()}</span></div>
               </div>
@@ -151,35 +194,70 @@ const BookingPage = () => {
           </>
         )}
 
-        {/* Step 2: Ad content */}
+        {/* Step 2: Ad content + flyer + link */}
         {step === 2 && (
           <>
-            <Card className="p-4 space-y-3">
-              <h3 className="font-bold text-sm">Your Ad Content</h3>
-              <Textarea
-                placeholder="Write your promotion message here..."
-                value={adContent}
-                onChange={e => setAdContent(e.target.value)}
-                rows={6}
-              />
-
-              {templates.length > 0 && (
-                <div>
-                  <Label className="text-xs mb-1 block">Or use a template:</Label>
-                  <div className="space-y-2 max-h-40 overflow-y-auto">
-                    {templates.map(t => (
-                      <button
-                        key={t.id}
-                        onClick={() => setAdContent(t.content)}
-                        className="w-full text-left p-2 rounded-lg border border-border hover:border-primary/50 transition-colors"
-                      >
-                        <p className="text-xs font-bold">{t.title}</p>
-                        <p className="text-[10px] text-muted-foreground">{t.category}</p>
-                      </button>
-                    ))}
-                  </div>
+            {templates.length > 0 && (
+              <Card className="p-4 space-y-2">
+                <Label className="text-xs">Choose a template (optional)</Label>
+                <div className="space-y-2 max-h-40 overflow-y-auto">
+                  {templates.map(t => (
+                    <button
+                      key={t.id}
+                      onClick={() => { setAdContent(t.content); setSelectedTemplateId(t.id); }}
+                      className={`w-full text-left p-2 rounded-lg border transition-colors ${
+                        selectedTemplateId === t.id ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
+                      }`}
+                    >
+                      <p className="text-xs font-bold">{t.title}</p>
+                      <p className="text-[10px] text-muted-foreground">{t.category}</p>
+                    </button>
+                  ))}
                 </div>
-              )}
+              </Card>
+            )}
+
+            <Card className="p-4 space-y-3">
+              <div>
+                <Label className="text-xs mb-1 block">Ad Write-up *</Label>
+                <Textarea
+                  placeholder="Write your promotion message here..."
+                  value={adContent}
+                  onChange={e => setAdContent(e.target.value)}
+                  rows={5}
+                />
+              </div>
+
+              <div>
+                <Label className="text-xs mb-1 block flex items-center gap-1"><LinkIcon size={11} /> Link (optional)</Label>
+                <Input
+                  type="url"
+                  placeholder="https://your-website-or-product-link.com"
+                  value={adLink}
+                  onChange={e => setAdLink(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label className="text-xs mb-1 block flex items-center gap-1"><ImageIcon size={11} /> Flyer (optional)</Label>
+                {flyerUrl ? (
+                  <div className="relative">
+                    <img src={flyerUrl} alt="Flyer" className="w-full h-40 object-cover rounded-lg" />
+                    <button
+                      onClick={() => setFlyerUrl(null)}
+                      className="absolute top-2 right-2 bg-destructive text-destructive-foreground rounded-full p-1"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary/50">
+                    <Upload size={20} className="text-muted-foreground mb-1" />
+                    <span className="text-xs text-muted-foreground">{uploading ? "Uploading..." : "Tap to upload flyer"}</span>
+                    <input type="file" accept="image/*" className="hidden" onChange={handleFlyerUpload} disabled={uploading} />
+                  </label>
+                )}
+              </div>
             </Card>
 
             <div className="flex gap-2">
@@ -191,13 +269,13 @@ const BookingPage = () => {
           </>
         )}
 
-        {/* Step 3: Confirmation */}
+        {/* Step 3 */}
         {step === 3 && (
           <div className="text-center py-8">
             <CheckCircle size={60} className="mx-auto text-primary mb-4" />
             <h2 className="text-xl font-bold mb-2">Booking Confirmed!</h2>
             <p className="text-sm text-muted-foreground mb-6">
-              Your promotion has been booked. The promoter will review and post your ad.
+              {groups.length} promoter booking{groups.length > 1 ? "s" : ""} created. Promoters have been notified.
             </p>
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={() => navigate("/bookings")}>View Bookings</Button>

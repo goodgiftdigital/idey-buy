@@ -14,6 +14,7 @@ const PromoterProfile = () => {
   const [promoter, setPromoter] = useState<any>(null);
   const [groups, setGroups] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -24,7 +25,12 @@ const PromoterProfile = () => {
         supabase.from("promoter_groups").select("*").eq("promoter_id", id).eq("is_active", true),
         supabase.from("reviews").select("*, profiles:business_id(username)").eq("promoter_id", id).order("created_at", { ascending: false }).limit(10),
       ]);
-      setPromoter(p);
+      let prof: any = p;
+      if (p) {
+        const { data: userProfile } = await supabase.from("profiles").select("avatar_url, username").eq("id", p.user_id).maybeSingle();
+        prof = { ...p, profiles: userProfile };
+      }
+      setPromoter(prof);
       setGroups(g || []);
       setReviews(r || []);
       setLoading(false);
@@ -63,9 +69,13 @@ const PromoterProfile = () => {
       <div className="bg-gradient-to-br from-primary to-accent text-primary-foreground px-4 py-4">
         <button onClick={() => navigate(-1)} className="mb-3"><ArrowLeft size={20} /></button>
         <div className="flex items-start gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-2xl font-bold">
-            {promoter.brand_name[0].toUpperCase()}
-          </div>
+          {promoter.profiles?.avatar_url ? (
+            <img src={promoter.profiles.avatar_url} alt={promoter.brand_name} className="w-16 h-16 rounded-2xl object-cover border-2 border-white/40" />
+          ) : (
+            <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-2xl font-bold">
+              {promoter.brand_name[0].toUpperCase()}
+            </div>
+          )}
           <div className="flex-1">
             <div className="flex items-center gap-1.5">
               <h1 className="font-bold text-xl">{promoter.brand_name}</h1>
@@ -116,40 +126,64 @@ const PromoterProfile = () => {
           <MessageCircle size={16} className="mr-2" /> Chat with Promoter
         </Button>
 
-        {/* Groups */}
+        {/* Groups - multi-select */}
         <div>
-          <h3 className="font-bold text-sm mb-2">WhatsApp Groups ({groups.length})</h3>
-          <div className="space-y-2">
-            {groups.map(g => (
-              <Card key={g.id} className="p-4">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <h4 className="font-bold text-sm">{g.group_name}</h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">{g.niche}</p>
-                    <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-0.5"><Users size={11} /> {g.members_count.toLocaleString()}</span>
-                      <span>👁 {g.avg_views} views</span>
-                      <span>💬 {g.avg_replies} replies</span>
-                    </div>
-                    {(g.tags || []).length > 0 && (
-                      <div className="flex gap-1 mt-2 flex-wrap">
-                        {g.tags.map((t: string) => (
-                          <Badge key={t} variant="secondary" className="text-[8px] px-1.5 py-0">{t}</Badge>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <div className="text-right shrink-0 ml-3">
-                    <p className="text-lg font-bold text-primary">₦{Number(g.price_per_post).toLocaleString()}</p>
-                    <p className="text-[9px] text-muted-foreground">per post</p>
-                    <Button size="sm" className="mt-2 text-xs" onClick={(e) => { e.stopPropagation(); navigate(`/book/${g.id}`); }}>
-                      Book Now
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            ))}
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="font-bold text-sm">WhatsApp Groups ({groups.length})</h3>
+            {selected.length > 0 && (
+              <span className="text-[10px] text-muted-foreground">{selected.length} selected</span>
+            )}
           </div>
+          <p className="text-[10px] text-muted-foreground mb-2">Tap groups to select multiple for bulk booking</p>
+          <div className="space-y-2">
+            {groups.map(g => {
+              const isSelected = selected.includes(g.id);
+              return (
+                <Card
+                  key={g.id}
+                  className={`p-4 cursor-pointer transition-all ${isSelected ? "ring-2 ring-primary bg-primary/5" : ""}`}
+                  onClick={() => setSelected(prev => prev.includes(g.id) ? prev.filter(x => x !== g.id) : [...prev, g.id])}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <input type="checkbox" checked={isSelected} readOnly className="accent-primary" />
+                        <h4 className="font-bold text-sm">{g.group_name}</h4>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-0.5 ml-6">{g.niche}</p>
+                      <div className="flex items-center gap-3 mt-2 ml-6 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-0.5"><Users size={11} /> {g.members_count.toLocaleString()}</span>
+                        <span>👁 {g.avg_views} views</span>
+                        <span>💬 {g.avg_replies} replies</span>
+                      </div>
+                      {(g.tags || []).length > 0 && (
+                        <div className="flex gap-1 mt-2 ml-6 flex-wrap">
+                          {g.tags.map((t: string) => (
+                            <Badge key={t} variant="secondary" className="text-[8px] px-1.5 py-0">{t}</Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="text-right shrink-0 ml-3">
+                      <p className="text-lg font-bold text-primary">₦{Number(g.price_per_post).toLocaleString()}</p>
+                      <p className="text-[9px] text-muted-foreground">per post</p>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+          {selected.length > 0 && (
+            <div className="sticky bottom-4 mt-4">
+              <Button
+                className="w-full shadow-lg"
+                size="lg"
+                onClick={() => navigate(`/book/${selected.join(",")}`)}
+              >
+                Book {selected.length} Group{selected.length > 1 ? "s" : ""} →
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Reviews */}

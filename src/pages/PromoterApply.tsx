@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/use-toast";
-import { ArrowLeft, Upload } from "lucide-react";
+import { ArrowLeft, Upload, Camera } from "lucide-react";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -20,7 +20,34 @@ const PromoterApply = () => {
   const [whatsapp, setWhatsapp] = useState(profile?.phone || "");
   const [days, setDays] = useState<string[]>([]);
   const [times, setTimes] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(profile?.avatar_url || null);
+  const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!user || !e.target.files?.[0]) return;
+    const file = e.target.files[0];
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Image too large", description: "Max 5MB", variant: "destructive" });
+      return;
+    }
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `${user.id}/avatar-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+      setAvatarUrl(data.publicUrl);
+      await supabase.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", user.id);
+      await refreshProfile();
+      toast({ title: "Photo uploaded ✅" });
+    } catch (err: any) {
+      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const toggleDay = (d: string) => {
     setDays(prev => prev.includes(d) ? prev.filter(x => x !== d) : [...prev, d]);
@@ -66,6 +93,22 @@ const PromoterApply = () => {
       <form onSubmit={handleSubmit} className="p-4 space-y-4">
         <Card className="p-4 space-y-3">
           <h3 className="font-bold text-sm">Your Promoter Profile</h3>
+          <div className="flex flex-col items-center gap-2">
+            <div className="relative">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Avatar" className="w-20 h-20 rounded-full object-cover border-2 border-primary" />
+              ) : (
+                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-2xl">
+                  {(brandName[0] || "?").toUpperCase()}
+                </div>
+              )}
+              <label className="absolute bottom-0 right-0 bg-primary text-primary-foreground rounded-full p-1.5 cursor-pointer">
+                <Camera size={12} />
+                <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={uploading} />
+              </label>
+            </div>
+            <p className="text-[10px] text-muted-foreground">{uploading ? "Uploading..." : "Tap to upload profile photo"}</p>
+          </div>
           <div className="space-y-1">
             <Label className="text-xs">Brand Name *</Label>
             <Input placeholder="Your brand or name" value={brandName} onChange={e => setBrandName(e.target.value)} required />

@@ -31,7 +31,15 @@ const PromoterMarketplace = () => {
       supabase
         .from("promoter_profiles")
         .select("*, promoter_groups(*)")
-        .eq("verification_status", "approved"),
+        .eq("verification_status", "approved")
+        .then(async (res) => {
+          const data = res.data || [];
+          const userIds = data.map((p: any) => p.user_id);
+          if (userIds.length === 0) return { data };
+          const { data: profs } = await supabase.from("profiles").select("id, username, avatar_url").in("id", userIds);
+          const map = new Map((profs || []).map((p: any) => [p.id, p]));
+          return { data: data.map((p: any) => ({ ...p, profiles: map.get(p.user_id) || null })) };
+        }),
       supabase.from("niche_tags").select("*").order("name"),
     ]);
     setPromoters(p || []);
