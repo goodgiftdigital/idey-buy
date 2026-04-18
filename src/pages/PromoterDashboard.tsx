@@ -238,7 +238,12 @@ const PromoterDashboard = () => {
               </div>
               <p className="text-sm font-bold text-primary">₦{Number(b.amount).toLocaleString()}</p>
             </div>
-            {b.ad_content && <p className="text-[10px] text-muted-foreground mt-2 line-clamp-2">{b.ad_content}</p>}
+            {b.ad_image_url && (
+              <a href={b.ad_image_url} target="_blank" rel="noopener noreferrer" className="block mt-2">
+                <img src={b.ad_image_url} alt="Flyer" className="w-full h-32 object-cover rounded-lg" />
+              </a>
+            )}
+            {b.ad_content && <p className="text-[10px] text-muted-foreground mt-2 whitespace-pre-wrap">{b.ad_content}</p>}
             {b.status === "pending" && (
               <div className="flex gap-2 mt-2">
                 <Button size="sm" className="flex-1 text-xs" onClick={() => updateBookingStatus(b.id, "approved")}>Accept</Button>
