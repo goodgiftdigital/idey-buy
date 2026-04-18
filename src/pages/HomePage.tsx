@@ -7,10 +7,11 @@ import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
 import HomeSlider from "@/components/HomeSlider";
 import PromoterCard from "@/components/PromoterCard";
 import GGDAd from "@/components/GGDAd";
+import OnboardingGuide from "@/components/OnboardingGuide";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, ArrowRight, Megaphone, Users, Star, TrendingUp } from "lucide-react";
+import { Search, ArrowRight, Megaphone, Users, TrendingUp } from "lucide-react";
 
 const HomePage = () => {
   const { user, loading: authLoading, isPromoter, promoterProfile } = useAuth();
@@ -43,9 +44,22 @@ const HomePage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background pb-20 animate-fade-in">
       <ThemedTopBar />
       <HomeSlider />
+
+      {!isPromoter && !promoterProfile && (
+        <OnboardingGuide
+          storageKey="onboard_business_v1"
+          title="🚀 How to Book a Promotion"
+          steps={[
+            { emoji: "🔍", title: "Browse promoters", desc: "Filter by niche, price & rating" },
+            { emoji: "✅", title: "Select groups", desc: "Pick one or many groups in a single order" },
+            { emoji: "📤", title: "Upload your ad", desc: "Add a flyer, link & write-up" },
+            { emoji: "🛡️", title: "Track in escrow", desc: "Pay safely, confirm delivery, leave a review" },
+          ]}
+        />
+      )}
 
       {/* Quick actions */}
       <div className="px-4 mt-4">

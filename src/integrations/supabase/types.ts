@@ -153,15 +153,7 @@ export type Database = {
           seller_id?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "conversations_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: false
-            referencedRelation: "group_listings"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       credit_transactions: {
         Row: {
@@ -210,68 +202,6 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
-      }
-      group_listings: {
-        Row: {
-          category_id: string
-          created_at: string
-          description: string
-          featured_until: string | null
-          id: string
-          image_url: string | null
-          is_featured: boolean
-          members_count: number | null
-          owner_id: string
-          price: number
-          status: string
-          title: string
-          updated_at: string
-          views_count: number
-          whatsapp_link: string
-        }
-        Insert: {
-          category_id: string
-          created_at?: string
-          description: string
-          featured_until?: string | null
-          id?: string
-          image_url?: string | null
-          is_featured?: boolean
-          members_count?: number | null
-          owner_id: string
-          price?: number
-          status?: string
-          title: string
-          updated_at?: string
-          views_count?: number
-          whatsapp_link: string
-        }
-        Update: {
-          category_id?: string
-          created_at?: string
-          description?: string
-          featured_until?: string | null
-          id?: string
-          image_url?: string | null
-          is_featured?: boolean
-          members_count?: number | null
-          owner_id?: string
-          price?: number
-          status?: string
-          title?: string
-          updated_at?: string
-          views_count?: number
-          whatsapp_link?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "group_listings_category_id_fkey"
-            columns: ["category_id"]
-            isOneToOne: false
-            referencedRelation: "categories"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       messages: {
         Row: {
@@ -639,41 +569,6 @@ export type Database = {
             columns: ["promoter_id"]
             isOneToOne: false
             referencedRelation: "promoter_profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      share_earnings: {
-        Row: {
-          created_at: string
-          credits_earned: number
-          id: string
-          listing_id: string
-          platform: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          credits_earned?: number
-          id?: string
-          listing_id: string
-          platform: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          credits_earned?: number
-          id?: string
-          listing_id?: string
-          platform?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "share_earnings_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: false
-            referencedRelation: "group_listings"
             referencedColumns: ["id"]
           },
         ]

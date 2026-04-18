@@ -23,7 +23,7 @@ const ChatRoom = () => {
 
     const fetchConv = async () => {
       const { data: conv } = await supabase.from("conversations")
-        .select("*, group_listings(title, image_url, price)")
+        .select("*")
         .eq("id", id).single();
       if (conv) {
         setConversation(conv);
@@ -79,10 +79,7 @@ const ChatRoom = () => {
 
   const handleWhatsApp = () => {
     if (otherUser?.phone) {
-      const listing = conversation?.group_listings;
-      const text = listing
-        ? `Hi! Regarding "${listing.title}" on I Dey Buy WhatsApp.`
-        : "Hi from I Dey Buy WhatsApp!";
+      const text = "Hi from Idey Buy!";
       window.open(`https://wa.me/${otherUser.phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`, "_blank");
     }
   };
@@ -97,9 +94,6 @@ const ChatRoom = () => {
         </div>
         <div className="flex-1">
           <p className="font-semibold text-sm">{otherUser?.username || "User"}</p>
-          {conversation?.group_listings && (
-            <p className="text-[10px] opacity-80">{conversation.group_listings.title}</p>
-          )}
         </div>
         {otherUser?.phone && (
           <button onClick={handleWhatsApp} className="bg-primary-foreground/20 rounded-full p-2">
@@ -107,16 +101,6 @@ const ChatRoom = () => {
           </button>
         )}
       </div>
-
-      {/* Listing card */}
-      {conversation?.group_listings && (
-        <div className="px-4 py-2 bg-muted border-b">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="font-semibold">{conversation.group_listings.title}</span>
-            <span className="text-primary font-bold">₦{Number(conversation.group_listings.price).toLocaleString()}</span>
-          </div>
-        </div>
-      )}
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-4 space-y-2">

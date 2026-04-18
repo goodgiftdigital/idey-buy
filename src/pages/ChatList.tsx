@@ -17,7 +17,7 @@ const ChatList = () => {
     const fetch = async () => {
       const { data } = await supabase
         .from("conversations")
-        .select("*, group_listings(title, image_url)")
+        .select("*")
         .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
         .order("updated_at", { ascending: false });
 
@@ -73,7 +73,6 @@ const ChatList = () => {
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground truncate">
-                    {conv.group_listings?.title && <span className="text-primary">[{conv.group_listings.title}] </span>}
                     {conv.lastMessage?.content || "Start a conversation"}
                   </p>
                 </div>

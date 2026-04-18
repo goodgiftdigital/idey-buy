@@ -3,13 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
+import OnboardingGuide from "@/components/OnboardingGuide";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
-import { ArrowLeft, Plus, Trash2, ShieldCheck, Clock, DollarSign, Users, Eye, MessageCircle } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Clock, DollarSign, Users, Eye, ExternalLink } from "lucide-react";
 
 const PromoterDashboard = () => {
   const { user, promoterProfile, refreshPromoterProfile } = useAuth();
@@ -40,14 +41,21 @@ const PromoterDashboard = () => {
     if (!promoterProfile) return;
     const [{ data: g }, { data: b }, { data: t }] = await Promise.all([
       supabase.from("promoter_groups").select("*").eq("promoter_id", promoterProfile.id).order("created_at", { ascending: false }),
-      supabase.from("bookings").select("*, promoter_groups(group_name), profiles:business_id(username)").eq("promoter_id", promoterProfile.id).order("created_at", { ascending: false }),
+      supabase.from("bookings").select("*, promoter_groups(group_name, niche)").eq("promoter_id", promoterProfile.id).order("created_at", { ascending: false }),
       supabase.from("niche_tags").select("*").order("name"),
     ]);
+    // Enrich bookings with business profile
+    const businessIds = [...new Set((b || []).map((bk: any) => bk.business_id))];
+    let businessMap: Record<string, any> = {};
+    if (businessIds.length > 0) {
+      const { data: profs } = await supabase.from("profiles").select("id, username, full_name, business_name, avatar_url").in("id", businessIds);
+      profs?.forEach((p: any) => { businessMap[p.id] = p; });
+    }
+    const enrichedBookings = (b || []).map((bk: any) => ({ ...bk, business: businessMap[bk.business_id] }));
     setGroups(g || []);
-    setBookings(b || []);
+    setBookings(enrichedBookings);
     setTags(t || []);
-    // Calculate earnings from completed bookings
-    const total = (b || []).filter((bk: any) => bk.status === "completed" && bk.escrow_released).reduce((s: number, bk: any) => s + Number(bk.amount) - Number(bk.commission), 0);
+    const total = enrichedBookings.filter((bk: any) => bk.status === "completed" && bk.escrow_released).reduce((s: number, bk: any) => s + Number(bk.amount) - Number(bk.commission), 0);
     setEarnings(total);
   };
 
@@ -124,10 +132,22 @@ const PromoterDashboard = () => {
         <span className="font-bold">Promoter Dashboard</span>
       </div>
 
-      <div className="p-4 space-y-4">
+      <div className="p-4 space-y-4 animate-fade-in">
+        {/* Onboarding */}
+        <OnboardingGuide
+          storageKey="onboard_promoter_v1"
+          title="🎯 How to Earn as a Promoter"
+          steps={[
+            { emoji: "🪪", title: "Set up your profile", desc: "Add your photo, brand & WhatsApp" },
+            { emoji: "📱", title: "Add your WhatsApp groups", desc: "List niches, members, and price per post" },
+            { emoji: "📥", title: "Receive bookings", desc: "Businesses pay into escrow first — you'll be notified" },
+            { emoji: "✅", title: "Post & get paid", desc: "Mark as posted, business confirms, money released" },
+          ]}
+        />
+
         {/* Status banner */}
         {isPending && (
-          <Card className="p-3 bg-accent/10 border-accent/30">
+          <Card className="p-3 bg-accent/10 border-accent/30 animate-fade-in">
             <div className="flex items-center gap-2">
               <Clock size={16} className="text-accent" />
               <div>
@@ -219,31 +239,49 @@ const PromoterDashboard = () => {
         ))}
 
         {/* Bookings */}
-        <h3 className="font-bold text-sm mt-4">Bookings ({bookings.length})</h3>
+        <h3 className="font-bold text-sm mt-4">Incoming Orders ({bookings.length})</h3>
         {bookings.length === 0 ? (
-          <p className="text-xs text-muted-foreground text-center py-4">No bookings yet</p>
+          <Card className="p-6 text-center">
+            <p className="text-3xl mb-2">📭</p>
+            <p className="text-xs text-muted-foreground">No orders yet. Add more groups to attract businesses!</p>
+          </Card>
         ) : bookings.map(b => (
-          <Card key={b.id} className="p-3">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="font-bold text-xs">{b.promoter_groups?.group_name || "Group"}</p>
-                <p className="text-[10px] text-muted-foreground">by {b.profiles?.username || "User"}</p>
-                <Badge className={`text-[8px] mt-1 ${
-                  b.status === "completed" ? "bg-primary/10 text-primary" : 
-                  b.status === "pending" ? "bg-accent/10 text-accent" :
-                  b.status === "posted" ? "bg-blue-500/10 text-blue-600" :
-                  b.status === "disputed" ? "bg-destructive/10 text-destructive" :
-                  "bg-muted text-muted-foreground"
-                }`}>{b.status}</Badge>
+          <Card key={b.id} className="p-3 hover:shadow-md transition-shadow animate-fade-in">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2 flex-1 min-w-0">
+                {b.business?.avatar_url ? (
+                  <img src={b.business.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
+                ) : (
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-primary-foreground text-xs font-bold shrink-0">
+                    {(b.business?.business_name || b.business?.full_name || b.business?.username || "B")[0].toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-xs truncate">{b.promoter_groups?.group_name || "Group"}</p>
+                  <p className="text-[10px] text-muted-foreground truncate">by {b.business?.business_name || b.business?.full_name || b.business?.username || "Business"}</p>
+                  <Badge className={`text-[8px] mt-1 ${
+                    b.status === "completed" ? "bg-primary/10 text-primary" :
+                    b.status === "pending" ? "bg-accent/10 text-accent" :
+                    b.status === "approved" ? "bg-blue-500/10 text-blue-600" :
+                    b.status === "posted" ? "bg-blue-500/10 text-blue-600" :
+                    b.status === "disputed" ? "bg-destructive/10 text-destructive" :
+                    "bg-muted text-muted-foreground"
+                  }`}>{b.status}</Badge>
+                </div>
               </div>
-              <p className="text-sm font-bold text-primary">₦{Number(b.amount).toLocaleString()}</p>
+              <p className="text-sm font-bold text-primary whitespace-nowrap">₦{Number(b.amount).toLocaleString()}</p>
             </div>
             {b.ad_image_url && (
               <a href={b.ad_image_url} target="_blank" rel="noopener noreferrer" className="block mt-2">
-                <img src={b.ad_image_url} alt="Flyer" className="w-full h-32 object-cover rounded-lg" />
+                <img src={b.ad_image_url} alt="Flyer" className="w-full h-40 object-cover rounded-lg border" />
               </a>
             )}
-            {b.ad_content && <p className="text-[10px] text-muted-foreground mt-2 whitespace-pre-wrap">{b.ad_content}</p>}
+            {b.ad_content && (
+              <div className="mt-2 p-2 bg-muted/50 rounded">
+                <p className="text-[10px] font-semibold text-muted-foreground mb-0.5">📝 Ad Copy</p>
+                <p className="text-[11px] whitespace-pre-wrap">{b.ad_content}</p>
+              </div>
+            )}
             {b.status === "pending" && (
               <div className="flex gap-2 mt-2">
                 <Button size="sm" className="flex-1 text-xs" onClick={() => updateBookingStatus(b.id, "approved")}>Accept</Button>
