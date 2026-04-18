@@ -282,11 +282,6 @@ const PromoterDashboard = () => {
                 <p className="text-[11px] whitespace-pre-wrap">{b.ad_content}</p>
               </div>
             )}
-            {b.ad_link && (
-              <a href={b.ad_link} target="_blank" rel="noopener noreferrer" className="text-[10px] text-primary mt-2 flex items-center gap-1 break-all">
-                <ExternalLink size={10} /> {b.ad_link}
-              </a>
-            )}
             {b.status === "pending" && (
               <div className="flex gap-2 mt-2">
                 <Button size="sm" className="flex-1 text-xs" onClick={() => updateBookingStatus(b.id, "approved")}>Accept</Button>
