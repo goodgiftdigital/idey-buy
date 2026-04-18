@@ -41,9 +41,13 @@ const PromoterCard = ({ promoter }: PromoterCardProps) => {
       <div className="p-4">
         {/* Header */}
         <div className="flex items-start gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-lg shrink-0">
-            {promoter.brand_name[0].toUpperCase()}
-          </div>
+          {promoter.profiles?.avatar_url ? (
+            <img src={promoter.profiles.avatar_url} alt={promoter.brand_name} className="w-12 h-12 rounded-xl object-cover shrink-0" />
+          ) : (
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-lg shrink-0">
+              {promoter.brand_name[0].toUpperCase()}
+            </div>
+          )}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5">
               <h3 className="font-bold text-sm truncate">{promoter.brand_name}</h3>
