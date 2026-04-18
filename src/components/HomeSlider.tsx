@@ -38,9 +38,9 @@ const HomeSlider = () => {
 
   if (sliders.length === 0) {
     return (
-      <div className="mx-4 mt-4 rounded-xl bg-gradient-to-r from-primary to-accent p-6 text-white">
-        <h2 className="text-lg font-bold">🔥 Welcome to I Dey Buy WhatsApp</h2>
-        <p className="text-sm opacity-90 mt-1">Buy & sell WhatsApp groups. List yours today!</p>
+      <div className="mx-4 mt-4 rounded-xl bg-gradient-to-r from-primary to-accent p-6 text-primary-foreground animate-fade-in">
+        <h2 className="text-lg font-bold">🚀 Welcome to Idey Buy</h2>
+        <p className="text-sm opacity-90 mt-1">Find verified WhatsApp promoters. Grow your business today!</p>
       </div>
     );
   }
