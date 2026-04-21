@@ -9,7 +9,9 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
-import { ArrowLeft, Users, Upload, CheckCircle, Image as ImageIcon, Link as LinkIcon, X } from "lucide-react";
+import { ArrowLeft, Upload, CheckCircle, Image as ImageIcon, Link as LinkIcon, X, CreditCard, Coins } from "lucide-react";
+
+type PayMethod = "credits" | "paystack";
 
 const BookingPage = () => {
   const { groupId } = useParams();
@@ -26,6 +28,7 @@ const BookingPage = () => {
   const [loading, setLoading] = useState(true);
   const [booking, setBooking] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [payMethod, setPayMethod] = useState<PayMethod>("credits");
 
   const groupIds = (groupId || "").split(",").filter(Boolean);
 
@@ -78,30 +81,20 @@ const BookingPage = () => {
 
   const handleBook = async () => {
     if (!user) return;
-    if (creditBalance < total) {
-      toast({ title: "Insufficient credits", description: `You need ${total} credits. You have ${creditBalance}.`, variant: "destructive" });
-      return;
-    }
     if (!adContent.trim()) {
       toast({ title: "Please enter your ad content", variant: "destructive" });
+      return;
+    }
+    if (payMethod === "credits" && creditBalance < total) {
+      toast({ title: "Insufficient credits", description: `You need ${total} credits. You have ${creditBalance}.`, variant: "destructive" });
       return;
     }
 
     setBooking(true);
     try {
-      // Build full ad message including link
       const fullContent = adLink.trim() ? `${adContent.trim()}\n\n🔗 ${adLink.trim()}` : adContent.trim();
 
-      // Deduct credits once for the whole campaign
-      await supabase.from("profiles").update({ credit_balance: creditBalance - total }).eq("id", user.id);
-      await supabase.from("credit_transactions").insert({
-        user_id: user.id,
-        amount: -total,
-        type: "booking",
-        description: `Booking ${groups.length} group${groups.length > 1 ? "s" : ""}`,
-      });
-
-      // Create one booking per group
+      // Create one pending booking per group
       const bookingsToInsert = groups.map(g => {
         const price = Number(g.price_per_post);
         const groupCommission = Math.ceil(price * commission / 100);
@@ -114,29 +107,51 @@ const BookingPage = () => {
           amount: price,
           commission: groupCommission,
           status: "pending",
+          payment_method: payMethod,
+          paystack_status: payMethod === "paystack" ? "pending" : null,
         };
       });
-      const { error } = await supabase.from("bookings").insert(bookingsToInsert);
+      const { data: created, error } = await supabase.from("bookings").insert(bookingsToInsert).select("id");
       if (error) throw error;
 
-      // Notify each promoter (dedup)
-      const notified = new Set<string>();
-      for (const g of groups) {
-        const promoterUserId = g.promoter_profiles?.user_id;
-        if (!promoterUserId || notified.has(promoterUserId)) continue;
-        notified.add(promoterUserId);
-        await supabase.from("notifications").insert({
-          user_id: promoterUserId,
-          title: "📢 New Booking!",
-          message: `You have a new promotion booking for "${g.group_name}"`,
+      if (payMethod === "credits") {
+        await supabase.from("profiles").update({ credit_balance: creditBalance - total }).eq("id", user.id);
+        await supabase.from("credit_transactions").insert({
+          user_id: user.id,
+          amount: -total,
           type: "booking",
-          link: "/promoter/dashboard",
+          description: `Booking ${groups.length} group${groups.length > 1 ? "s" : ""}`,
         });
-      }
 
-      await refreshCredits();
-      toast({ title: "Booking confirmed! 🎉", description: `${groups.length} booking${groups.length > 1 ? "s" : ""} created.` });
-      setStep(3);
+        const notified = new Set<string>();
+        for (const g of groups) {
+          const promoterUserId = g.promoter_profiles?.user_id;
+          if (!promoterUserId || notified.has(promoterUserId)) continue;
+          notified.add(promoterUserId);
+          await supabase.from("notifications").insert({
+            user_id: promoterUserId,
+            title: "📢 New Booking!",
+            message: `You have a new promotion booking for "${g.group_name}"`,
+            type: "booking",
+            link: "/promoter/dashboard",
+          });
+        }
+
+        await refreshCredits();
+        toast({ title: "Booking confirmed! 🎉" });
+        setStep(3);
+      } else {
+        // Paystack flow
+        const { data, error: fnErr } = await supabase.functions.invoke("paystack-init-payment", {
+          body: {
+            booking_ids: (created || []).map(b => b.id),
+            total_ngn: total,
+            callback_url: `${window.location.origin}/bookings?paystack_ref=`,
+          },
+        });
+        if (fnErr || !data?.authorization_url) throw new Error(fnErr?.message || "Could not start payment");
+        window.location.href = `${data.authorization_url}`;
+      }
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     } finally {
@@ -151,7 +166,6 @@ const BookingPage = () => {
         <span className="font-bold">Book Promotion</span>
       </div>
 
-      {/* Steps */}
       <div className="flex items-center justify-center gap-2 py-4">
         {[1, 2, 3].map(s => (
           <div key={s} className="flex items-center gap-1">
@@ -163,8 +177,7 @@ const BookingPage = () => {
         ))}
       </div>
 
-      <div className="px-4 space-y-4">
-        {/* Step 1 */}
+      <div className="px-4 space-y-4 animate-fade-in">
         {step === 1 && (
           <>
             <Card className="p-4 space-y-2">
@@ -187,14 +200,36 @@ const BookingPage = () => {
                 <div className="flex justify-between"><span className="text-muted-foreground">Platform fee ({commission}%)</span><span>₦{commissionAmount.toLocaleString()}</span></div>
                 <div className="flex justify-between font-bold border-t pt-1 mt-1"><span>Total</span><span className="text-primary">₦{total.toLocaleString()}</span></div>
               </div>
-              <p className="text-[10px] text-muted-foreground mt-2">💳 Your balance: {creditBalance} credits</p>
+            </Card>
+
+            <Card className="p-4 space-y-2">
+              <p className="text-xs font-bold">Choose payment method</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPayMethod("credits")}
+                  className={`p-3 rounded-lg border text-left transition-colors ${payMethod === "credits" ? "border-primary bg-primary/5" : "border-border"}`}
+                >
+                  <Coins size={16} className="mb-1 text-primary" />
+                  <p className="text-xs font-bold">Credits</p>
+                  <p className="text-[9px] text-muted-foreground">Balance: {creditBalance}</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPayMethod("paystack")}
+                  className={`p-3 rounded-lg border text-left transition-colors ${payMethod === "paystack" ? "border-primary bg-primary/5" : "border-border"}`}
+                >
+                  <CreditCard size={16} className="mb-1 text-primary" />
+                  <p className="text-xs font-bold">Paystack</p>
+                  <p className="text-[9px] text-muted-foreground">Card • Bank • Transfer</p>
+                </button>
+              </div>
             </Card>
 
             <Button className="w-full" onClick={() => setStep(2)}>Continue to Ad Content →</Button>
           </>
         )}
 
-        {/* Step 2: Ad content + flyer + link */}
         {step === 2 && (
           <>
             {templates.length > 0 && (
@@ -202,13 +237,10 @@ const BookingPage = () => {
                 <Label className="text-xs">Choose a template (optional)</Label>
                 <div className="space-y-2 max-h-40 overflow-y-auto">
                   {templates.map(t => (
-                    <button
-                      key={t.id}
-                      onClick={() => { setAdContent(t.content); setSelectedTemplateId(t.id); }}
+                    <button key={t.id} onClick={() => { setAdContent(t.content); setSelectedTemplateId(t.id); }}
                       className={`w-full text-left p-2 rounded-lg border transition-colors ${
                         selectedTemplateId === t.id ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
-                      }`}
-                    >
+                      }`}>
                       <p className="text-xs font-bold">{t.title}</p>
                       <p className="text-[10px] text-muted-foreground">{t.category}</p>
                     </button>
@@ -220,33 +252,18 @@ const BookingPage = () => {
             <Card className="p-4 space-y-3">
               <div>
                 <Label className="text-xs mb-1 block">Ad Write-up *</Label>
-                <Textarea
-                  placeholder="Write your promotion message here..."
-                  value={adContent}
-                  onChange={e => setAdContent(e.target.value)}
-                  rows={5}
-                />
+                <Textarea placeholder="Write your promotion message here..." value={adContent} onChange={e => setAdContent(e.target.value)} rows={5} />
               </div>
-
               <div>
                 <Label className="text-xs mb-1 block flex items-center gap-1"><LinkIcon size={11} /> Link (optional)</Label>
-                <Input
-                  type="url"
-                  placeholder="https://your-website-or-product-link.com"
-                  value={adLink}
-                  onChange={e => setAdLink(e.target.value)}
-                />
+                <Input type="url" placeholder="https://your-link.com" value={adLink} onChange={e => setAdLink(e.target.value)} />
               </div>
-
               <div>
                 <Label className="text-xs mb-1 block flex items-center gap-1"><ImageIcon size={11} /> Flyer (optional)</Label>
                 {flyerUrl ? (
                   <div className="relative">
                     <img src={flyerUrl} alt="Flyer" className="w-full h-40 object-cover rounded-lg" />
-                    <button
-                      onClick={() => setFlyerUrl(null)}
-                      className="absolute top-2 right-2 bg-destructive text-destructive-foreground rounded-full p-1"
-                    >
+                    <button onClick={() => setFlyerUrl(null)} className="absolute top-2 right-2 bg-destructive text-destructive-foreground rounded-full p-1">
                       <X size={14} />
                     </button>
                   </div>
@@ -263,15 +280,14 @@ const BookingPage = () => {
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={() => setStep(1)}>← Back</Button>
               <Button className="flex-1" onClick={handleBook} disabled={booking || !adContent.trim()}>
-                {booking ? "Processing..." : `Pay ₦${total.toLocaleString()} →`}
+                {booking ? "Processing..." : payMethod === "paystack" ? `Pay ₦${total.toLocaleString()} via Paystack` : `Pay ${total} credits`}
               </Button>
             </div>
           </>
         )}
 
-        {/* Step 3 */}
         {step === 3 && (
-          <div className="text-center py-8">
+          <div className="text-center py-8 animate-scale-in">
             <CheckCircle size={60} className="mx-auto text-primary mb-4" />
             <h2 className="text-xl font-bold mb-2">Booking Confirmed!</h2>
             <p className="text-sm text-muted-foreground mb-6">
