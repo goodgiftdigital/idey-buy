@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import GroupDetailModal from "@/components/GroupDetailModal";
 import { ArrowLeft, ShieldCheck, Star, Users, Zap, MessageCircle, Calendar, Clock } from "lucide-react";
 
 const PromoterProfile = () => {
@@ -14,7 +15,9 @@ const PromoterProfile = () => {
   const [promoter, setPromoter] = useState<any>(null);
   const [groups, setGroups] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
+  const [bookedGroupIds, setBookedGroupIds] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<string[]>([]);
+  const [openGroup, setOpenGroup] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -33,10 +36,22 @@ const PromoterProfile = () => {
       setPromoter(prof);
       setGroups(g || []);
       setReviews(r || []);
+
+      // Which groups has this user already booked?
+      if (user && g && g.length > 0) {
+        const { data: myBookings } = await supabase
+          .from("bookings")
+          .select("group_id")
+          .eq("business_id", user.id)
+          .in("group_id", g.map((x: any) => x.id))
+          .in("status", ["pending", "approved", "posted", "completed"]);
+        setBookedGroupIds(new Set((myBookings || []).map((b: any) => b.group_id)));
+      }
+
       setLoading(false);
     };
     load();
-  }, [id]);
+  }, [id, user]);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
   if (!promoter) return <div className="min-h-screen flex items-center justify-center">Promoter not found</div>;
@@ -45,28 +60,25 @@ const PromoterProfile = () => {
 
   const handleChat = async () => {
     if (!user) { navigate("/auth"); return; }
-    // Find or create conversation
     const { data: existing } = await supabase
       .from("conversations")
       .select("id")
       .or(`and(buyer_id.eq.${user.id},seller_id.eq.${promoter.user_id}),and(buyer_id.eq.${promoter.user_id},seller_id.eq.${user.id})`)
       .maybeSingle();
-    
-    if (existing) {
-      navigate(`/chat/${existing.id}`);
-    } else {
-      const { data } = await supabase.from("conversations").insert({
-        buyer_id: user.id,
-        seller_id: promoter.user_id,
-      }).select("id").single();
+    if (existing) navigate(`/chat/${existing.id}`);
+    else {
+      const { data } = await supabase.from("conversations").insert({ buyer_id: user.id, seller_id: promoter.user_id }).select("id").single();
       if (data) navigate(`/chat/${data.id}`);
     }
   };
 
+  const toggleSelect = (gid: string) => {
+    setSelected(prev => prev.includes(gid) ? prev.filter(x => x !== gid) : [...prev, gid]);
+  };
+
   return (
     <div className="min-h-screen bg-background pb-6">
-      {/* Header */}
-      <div className="bg-gradient-to-br from-primary to-accent text-primary-foreground px-4 py-4">
+      <div className="bg-gradient-to-br from-primary to-accent text-primary-foreground px-4 py-4 animate-fade-in">
         <button onClick={() => navigate(-1)} className="mb-3"><ArrowLeft size={20} /></button>
         <div className="flex items-start gap-4">
           {promoter.profiles?.avatar_url ? (
@@ -94,16 +106,14 @@ const PromoterProfile = () => {
         </div>
       </div>
 
-      <div className="px-4 mt-4 space-y-4">
-        {/* Bio */}
+      <div className="px-4 mt-4 space-y-4 animate-fade-in">
         {promoter.bio && (
           <Card className="p-4">
             <h3 className="font-bold text-sm mb-1">About</h3>
-            <p className="text-xs text-muted-foreground">{promoter.bio}</p>
+            <p className="text-xs text-muted-foreground whitespace-pre-wrap">{promoter.bio}</p>
           </Card>
         )}
 
-        {/* Availability */}
         {(promoter.availability_days?.length > 0 || promoter.availability_times) && (
           <Card className="p-4">
             <h3 className="font-bold text-sm mb-2">Availability</h3>
@@ -121,28 +131,24 @@ const PromoterProfile = () => {
           </Card>
         )}
 
-        {/* Chat button */}
         <Button variant="outline" className="w-full" onClick={handleChat}>
           <MessageCircle size={16} className="mr-2" /> Chat with Promoter
         </Button>
 
-        {/* Groups - multi-select */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <h3 className="font-bold text-sm">WhatsApp Groups ({groups.length})</h3>
-            {selected.length > 0 && (
-              <span className="text-[10px] text-muted-foreground">{selected.length} selected</span>
-            )}
+            {selected.length > 0 && <span className="text-[10px] text-muted-foreground">{selected.length} selected</span>}
           </div>
-          <p className="text-[10px] text-muted-foreground mb-2">Tap groups to select multiple for bulk booking</p>
+          <p className="text-[10px] text-muted-foreground mb-2">Tap a group to view details, then add to booking</p>
           <div className="space-y-2">
             {groups.map(g => {
               const isSelected = selected.includes(g.id);
               return (
                 <Card
                   key={g.id}
-                  className={`p-4 cursor-pointer transition-all ${isSelected ? "ring-2 ring-primary bg-primary/5" : ""}`}
-                  onClick={() => setSelected(prev => prev.includes(g.id) ? prev.filter(x => x !== g.id) : [...prev, g.id])}
+                  className={`p-4 cursor-pointer transition-all hover:shadow-md ${isSelected ? "ring-2 ring-primary bg-primary/5" : ""}`}
+                  onClick={() => setOpenGroup(g)}
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
@@ -175,18 +181,13 @@ const PromoterProfile = () => {
           </div>
           {selected.length > 0 && (
             <div className="sticky bottom-4 mt-4">
-              <Button
-                className="w-full shadow-lg"
-                size="lg"
-                onClick={() => navigate(`/book/${selected.join(",")}`)}
-              >
+              <Button className="w-full shadow-lg animate-scale-in" size="lg" onClick={() => navigate(`/book/${selected.join(",")}`)}>
                 Book {selected.length} Group{selected.length > 1 ? "s" : ""} →
               </Button>
             </div>
           )}
         </div>
 
-        {/* Reviews */}
         <div>
           <h3 className="font-bold text-sm mb-2">Reviews ({reviews.length})</h3>
           {reviews.length === 0 ? (
@@ -210,6 +211,16 @@ const PromoterProfile = () => {
           )}
         </div>
       </div>
+
+      <GroupDetailModal
+        open={!!openGroup}
+        onClose={() => setOpenGroup(null)}
+        group={openGroup}
+        promoter={promoter}
+        hasBooked={openGroup ? bookedGroupIds.has(openGroup.id) : false}
+        isSelected={openGroup ? selected.includes(openGroup.id) : false}
+        onToggleSelect={() => { if (openGroup) toggleSelect(openGroup.id); }}
+      />
     </div>
   );
 };
