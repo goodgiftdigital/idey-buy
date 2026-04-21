@@ -305,14 +305,52 @@ const PromoterDashboard = () => {
               <p className="text-sm font-bold text-primary whitespace-nowrap">₦{Number(b.amount).toLocaleString()}</p>
             </div>
             {b.ad_image_url && (
-              <a href={b.ad_image_url} target="_blank" rel="noopener noreferrer" className="block mt-2">
-                <img src={b.ad_image_url} alt="Flyer" className="w-full h-40 object-cover rounded-lg border" />
-              </a>
+              <div className="mt-2 space-y-1.5">
+                <a href={b.ad_image_url} target="_blank" rel="noopener noreferrer" className="block">
+                  <img src={b.ad_image_url} alt="Flyer" className="w-full h-40 object-cover rounded-lg border hover-scale" />
+                </a>
+                <div className="flex gap-1.5">
+                  <Button size="sm" variant="outline" className="flex-1 text-[10px] h-7" onClick={() => downloadFlyer(b.ad_image_url, b.id)}>
+                    <Download size={11} className="mr-1" /> Download Flyer
+                  </Button>
+                  <Button size="sm" variant="outline" className="text-[10px] h-7 px-2" onClick={() => window.open(b.ad_image_url, "_blank")}>
+                    <ExternalLink size={11} />
+                  </Button>
+                </div>
+              </div>
             )}
             {b.ad_content && (
-              <div className="mt-2 p-2 bg-muted/50 rounded">
-                <p className="text-[10px] font-semibold text-muted-foreground mb-0.5">📝 Ad Copy</p>
-                <p className="text-[11px] whitespace-pre-wrap">{b.ad_content}</p>
+              <div className="mt-2 p-2 bg-muted/50 rounded space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[10px] font-semibold text-muted-foreground">📝 Ad Copy</p>
+                  <button
+                    onClick={() => copyToClipboard(b.ad_content, "Ad copy")}
+                    className="text-[9px] flex items-center gap-1 text-primary hover:underline shrink-0"
+                  >
+                    <Copy size={10} /> Copy
+                  </button>
+                </div>
+                <p className="text-[11px] whitespace-pre-wrap break-words">{b.ad_content}</p>
+                {extractLink(b.ad_content) && (
+                  <div className="flex gap-1.5 pt-1 border-t border-border/50">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="flex-1 text-[10px] h-7"
+                      onClick={() => copyToClipboard(extractLink(b.ad_content)!, "Link")}
+                    >
+                      <Link2 size={11} className="mr-1" /> Copy Link
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="flex-1 text-[10px] h-7"
+                      onClick={() => copyToClipboard(b.ad_content, "Full message")}
+                    >
+                      <FileText size={11} className="mr-1" /> Copy All
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
             {b.status === "pending" && (
