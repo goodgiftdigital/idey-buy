@@ -22,6 +22,7 @@ import PromoterMarketplace from "./pages/PromoterMarketplace";
 import PromoterProfile from "./pages/PromoterProfile";
 import PromoterDashboard from "./pages/PromoterDashboard";
 import PromoterApply from "./pages/PromoterApply";
+import PromoterSubscription from "./pages/PromoterSubscription";
 import BookingPage from "./pages/BookingPage";
 import BookingsPage from "./pages/BookingsPage";
 import TemplatesPage from "./pages/TemplatesPage";
@@ -56,6 +57,7 @@ const App = () => (
             <Route path="/promoter/:id" element={<PromoterProfile />} />
             <Route path="/promoter/dashboard" element={<PromoterDashboard />} />
             <Route path="/promoter/apply" element={<PromoterApply />} />
+            <Route path="/promoter/subscription" element={<PromoterSubscription />} />
             <Route path="/book/:groupId" element={<BookingPage />} />
             <Route path="/bookings" element={<BookingsPage />} />
             <Route path="/templates" element={<TemplatesPage />} />
