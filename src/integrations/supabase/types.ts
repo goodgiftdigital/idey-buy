@@ -46,8 +46,14 @@ export type Database = {
           created_at: string
           disputed_at: string | null
           escrow_released: boolean
+          ggd_ad_id: string | null
+          ggd_published: boolean
           group_id: string
           id: string
+          payment_method: string
+          paystack_ref: string | null
+          paystack_status: string | null
+          posted_proof_link: string | null
           promoter_id: string
           proof_url: string | null
           status: string
@@ -63,8 +69,14 @@ export type Database = {
           created_at?: string
           disputed_at?: string | null
           escrow_released?: boolean
+          ggd_ad_id?: string | null
+          ggd_published?: boolean
           group_id: string
           id?: string
+          payment_method?: string
+          paystack_ref?: string | null
+          paystack_status?: string | null
+          posted_proof_link?: string | null
           promoter_id: string
           proof_url?: string | null
           status?: string
@@ -80,8 +92,14 @@ export type Database = {
           created_at?: string
           disputed_at?: string | null
           escrow_released?: boolean
+          ggd_ad_id?: string | null
+          ggd_published?: boolean
           group_id?: string
           id?: string
+          payment_method?: string
+          paystack_ref?: string | null
+          paystack_status?: string | null
+          posted_proof_link?: string | null
           promoter_id?: string
           proof_url?: string | null
           status?: string
@@ -356,6 +374,7 @@ export type Database = {
           updated_at: string
           user_type: string
           username: string | null
+          wallet_balance: number
         }
         Insert: {
           avatar_url?: string | null
@@ -369,6 +388,7 @@ export type Database = {
           updated_at?: string
           user_type?: string
           username?: string | null
+          wallet_balance?: number
         }
         Update: {
           avatar_url?: string | null
@@ -382,6 +402,7 @@ export type Database = {
           updated_at?: string
           user_type?: string
           username?: string | null
+          wallet_balance?: number
         }
         Relationships: []
       }
@@ -390,6 +411,7 @@ export type Database = {
           avg_replies: number
           avg_views: number
           created_at: string
+          group_link: string | null
           group_name: string
           id: string
           is_active: boolean
@@ -405,6 +427,7 @@ export type Database = {
           avg_replies?: number
           avg_views?: number
           created_at?: string
+          group_link?: string | null
           group_name: string
           id?: string
           is_active?: boolean
@@ -420,6 +443,7 @@ export type Database = {
           avg_replies?: number
           avg_views?: number
           created_at?: string
+          group_link?: string | null
           group_name?: string
           id?: string
           is_active?: boolean
@@ -443,17 +467,25 @@ export type Database = {
       }
       promoter_profiles: {
         Row: {
+          account_name: string | null
           availability_days: string[] | null
           availability_times: string | null
           avg_rating: number
+          bank_account: string | null
+          bank_name: string | null
+          banned_at: string | null
+          banned_reason: string | null
           bio: string | null
           brand_name: string
           created_at: string
           engagement_score: string
           featured_until: string | null
           id: string
+          is_banned: boolean
           is_featured: boolean
           is_verified: boolean
+          paystack_public_key: string | null
+          paystack_subaccount_code: string | null
           total_orders: number
           updated_at: string
           user_id: string
@@ -461,17 +493,25 @@ export type Database = {
           whatsapp_contact: string
         }
         Insert: {
+          account_name?: string | null
           availability_days?: string[] | null
           availability_times?: string | null
           avg_rating?: number
+          bank_account?: string | null
+          bank_name?: string | null
+          banned_at?: string | null
+          banned_reason?: string | null
           bio?: string | null
           brand_name: string
           created_at?: string
           engagement_score?: string
           featured_until?: string | null
           id?: string
+          is_banned?: boolean
           is_featured?: boolean
           is_verified?: boolean
+          paystack_public_key?: string | null
+          paystack_subaccount_code?: string | null
           total_orders?: number
           updated_at?: string
           user_id: string
@@ -479,17 +519,25 @@ export type Database = {
           whatsapp_contact: string
         }
         Update: {
+          account_name?: string | null
           availability_days?: string[] | null
           availability_times?: string | null
           avg_rating?: number
+          bank_account?: string | null
+          bank_name?: string | null
+          banned_at?: string | null
+          banned_reason?: string | null
           bio?: string | null
           brand_name?: string
           created_at?: string
           engagement_score?: string
           featured_until?: string | null
           id?: string
+          is_banned?: boolean
           is_featured?: boolean
           is_verified?: boolean
+          paystack_public_key?: string | null
+          paystack_subaccount_code?: string | null
           total_orders?: number
           updated_at?: string
           user_id?: string
@@ -497,6 +545,53 @@ export type Database = {
           whatsapp_contact?: string
         }
         Relationships: []
+      }
+      promoter_subscriptions: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          id: string
+          paystack_customer_code: string | null
+          paystack_subscription_code: string | null
+          plan_id: string
+          promoter_user_id: string
+          started_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          paystack_customer_code?: string | null
+          paystack_subscription_code?: string | null
+          plan_id: string
+          promoter_user_id: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          paystack_customer_code?: string | null
+          paystack_subscription_code?: string | null
+          plan_id?: string
+          promoter_user_id?: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promoter_subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       promotion_templates: {
         Row: {
@@ -618,6 +713,42 @@ export type Database = {
         }
         Relationships: []
       }
+      subscription_plans: {
+        Row: {
+          created_at: string
+          features: Json
+          id: string
+          interval: string
+          is_active: boolean
+          name: string
+          paystack_plan_code: string | null
+          price_ngn: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          features?: Json
+          id?: string
+          interval: string
+          is_active?: boolean
+          name: string
+          paystack_plan_code?: string | null
+          price_ngn: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          features?: Json
+          id?: string
+          interval?: string
+          is_active?: boolean
+          name?: string
+          paystack_plan_code?: string | null
+          price_ngn?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -633,6 +764,48 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      withdrawal_requests: {
+        Row: {
+          account_name: string
+          account_number: string
+          admin_note: string | null
+          amount: number
+          bank_name: string
+          created_at: string
+          id: string
+          processed_at: string | null
+          promoter_user_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          account_name: string
+          account_number: string
+          admin_note?: string | null
+          amount: number
+          bank_name: string
+          created_at?: string
+          id?: string
+          processed_at?: string | null
+          promoter_user_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          admin_note?: string | null
+          amount?: number
+          bank_name?: string
+          created_at?: string
+          id?: string
+          processed_at?: string | null
+          promoter_user_id?: string
+          status?: string
+          updated_at?: string
         }
         Relationships: []
       }
