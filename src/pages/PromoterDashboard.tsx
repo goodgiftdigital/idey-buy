@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
-import { ArrowLeft, Plus, Trash2, Clock, DollarSign, Users, Eye, ExternalLink } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Clock, DollarSign, Users, Eye, ExternalLink, Download, Copy, Link2, FileText } from "lucide-react";
 
 const PromoterDashboard = () => {
   const { user, promoterProfile, refreshPromoterProfile } = useAuth();
@@ -110,6 +110,39 @@ const PromoterDashboard = () => {
     await supabase.from("bookings").update({ status, ...(status === "posted" ? {} : {}) }).eq("id", bookingId);
     toast({ title: `Booking ${status}` });
     loadData();
+  };
+
+  const extractLink = (content: string | null): string | null => {
+    if (!content) return null;
+    const match = content.match(/https?:\/\/[^\s]+/);
+    return match ? match[0] : null;
+  };
+
+  const copyToClipboard = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title: `${label} copied! 📋` });
+    } catch {
+      toast({ title: "Copy failed", variant: "destructive" });
+    }
+  };
+
+  const downloadFlyer = async (url: string, bookingId: string) => {
+    try {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      const ext = (blob.type.split("/")[1] || "jpg").split("+")[0];
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `flyer-${bookingId.slice(0, 8)}.${ext}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+      toast({ title: "Flyer downloaded ⬇️" });
+    } catch {
+      toast({ title: "Download failed", description: "Try opening in new tab", variant: "destructive" });
+    }
   };
 
   const isPending = promoterProfile?.verification_status === "pending";
@@ -272,14 +305,52 @@ const PromoterDashboard = () => {
               <p className="text-sm font-bold text-primary whitespace-nowrap">₦{Number(b.amount).toLocaleString()}</p>
             </div>
             {b.ad_image_url && (
-              <a href={b.ad_image_url} target="_blank" rel="noopener noreferrer" className="block mt-2">
-                <img src={b.ad_image_url} alt="Flyer" className="w-full h-40 object-cover rounded-lg border" />
-              </a>
+              <div className="mt-2 space-y-1.5">
+                <a href={b.ad_image_url} target="_blank" rel="noopener noreferrer" className="block">
+                  <img src={b.ad_image_url} alt="Flyer" className="w-full h-40 object-cover rounded-lg border hover-scale" />
+                </a>
+                <div className="flex gap-1.5">
+                  <Button size="sm" variant="outline" className="flex-1 text-[10px] h-7" onClick={() => downloadFlyer(b.ad_image_url, b.id)}>
+                    <Download size={11} className="mr-1" /> Download Flyer
+                  </Button>
+                  <Button size="sm" variant="outline" className="text-[10px] h-7 px-2" onClick={() => window.open(b.ad_image_url, "_blank")}>
+                    <ExternalLink size={11} />
+                  </Button>
+                </div>
+              </div>
             )}
             {b.ad_content && (
-              <div className="mt-2 p-2 bg-muted/50 rounded">
-                <p className="text-[10px] font-semibold text-muted-foreground mb-0.5">📝 Ad Copy</p>
-                <p className="text-[11px] whitespace-pre-wrap">{b.ad_content}</p>
+              <div className="mt-2 p-2 bg-muted/50 rounded space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[10px] font-semibold text-muted-foreground">📝 Ad Copy</p>
+                  <button
+                    onClick={() => copyToClipboard(b.ad_content, "Ad copy")}
+                    className="text-[9px] flex items-center gap-1 text-primary hover:underline shrink-0"
+                  >
+                    <Copy size={10} /> Copy
+                  </button>
+                </div>
+                <p className="text-[11px] whitespace-pre-wrap break-words">{b.ad_content}</p>
+                {extractLink(b.ad_content) && (
+                  <div className="flex gap-1.5 pt-1 border-t border-border/50">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="flex-1 text-[10px] h-7"
+                      onClick={() => copyToClipboard(extractLink(b.ad_content)!, "Link")}
+                    >
+                      <Link2 size={11} className="mr-1" /> Copy Link
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="flex-1 text-[10px] h-7"
+                      onClick={() => copyToClipboard(b.ad_content, "Full message")}
+                    >
+                      <FileText size={11} className="mr-1" /> Copy All
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
             {b.status === "pending" && (
