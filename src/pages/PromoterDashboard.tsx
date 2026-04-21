@@ -112,6 +112,39 @@ const PromoterDashboard = () => {
     loadData();
   };
 
+  const extractLink = (content: string | null): string | null => {
+    if (!content) return null;
+    const match = content.match(/https?:\/\/[^\s]+/);
+    return match ? match[0] : null;
+  };
+
+  const copyToClipboard = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title: `${label} copied! 📋` });
+    } catch {
+      toast({ title: "Copy failed", variant: "destructive" });
+    }
+  };
+
+  const downloadFlyer = async (url: string, bookingId: string) => {
+    try {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      const ext = (blob.type.split("/")[1] || "jpg").split("+")[0];
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `flyer-${bookingId.slice(0, 8)}.${ext}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+      toast({ title: "Flyer downloaded ⬇️" });
+    } catch {
+      toast({ title: "Download failed", description: "Try opening in new tab", variant: "destructive" });
+    }
+  };
+
   const isPending = promoterProfile?.verification_status === "pending";
   const isRejected = promoterProfile?.verification_status === "rejected";
 
