@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
-import { ArrowLeft, Plus, Trash2, Clock, DollarSign, Users, Eye, ExternalLink } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Clock, DollarSign, Users, Eye, ExternalLink, Download, Copy, Link2, FileText } from "lucide-react";
 
 const PromoterDashboard = () => {
   const { user, promoterProfile, refreshPromoterProfile } = useAuth();
