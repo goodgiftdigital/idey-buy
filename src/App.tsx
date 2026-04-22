@@ -26,6 +26,8 @@ import PromoterSubscription from "./pages/PromoterSubscription";
 import BookingPage from "./pages/BookingPage";
 import BookingsPage from "./pages/BookingsPage";
 import TemplatesPage from "./pages/TemplatesPage";
+import AdminUserDetail from "./pages/AdminUserDetail";
+import AdminPromoterDetail from "./pages/AdminPromoterDetail";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -51,6 +53,8 @@ const App = () => (
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/explore" element={<PromoterMarketplace />} />
             <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/user/:id" element={<AdminUserDetail />} />
+            <Route path="/admin/promoter/:id" element={<AdminPromoterDetail />} />
             <Route path="/tools" element={<WhatsAppToolsPage />} />
             <Route path="/create-ad" element={<CreateAdPage />} />
             <Route path="/promoters" element={<PromoterMarketplace />} />
