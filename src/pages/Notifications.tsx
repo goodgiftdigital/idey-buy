@@ -7,6 +7,7 @@ import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
 import { Button } from "@/components/ui/button";
 import { formatDistanceToNow } from "date-fns";
 import { Bell, CheckCheck } from "lucide-react";
+import SEO from "@/components/SEO";
 
 const Notifications = () => {
   const { user } = useAuth();
@@ -60,7 +61,9 @@ const Notifications = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <>
+      <SEO title={`Notifications – I Dey Buy WhatsApp`} description={`Real-time updates on bookings, promoter activity and platform announcements.`} />
+      <div className="min-h-screen bg-background pb-20">
       <ThemedTopBar />
       <div className="p-4">
         <div className="flex items-center justify-between mb-4">
@@ -100,6 +103,7 @@ const Notifications = () => {
       </div>
       <ThemedBottomNav />
     </div>
+    </>
   );
 };
 

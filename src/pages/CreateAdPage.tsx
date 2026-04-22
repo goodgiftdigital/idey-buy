@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
 import { ArrowLeft, Megaphone, Clock, CheckCircle, XCircle, Loader2 } from "lucide-react";
+import SEO from "@/components/SEO";
 
 const CreateAdPage = () => {
   const { user, creditBalance, refreshCredits } = useAuth();
@@ -140,7 +141,9 @@ const CreateAdPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <>
+      <SEO title={`Create Ad – I Dey Buy WhatsApp`} description={`Launch a new ad campaign across the I Dey Buy WhatsApp promoter network.`} />
+      <div className="min-h-screen bg-background pb-20">
       <ThemedTopBar />
 
       <div className="px-4 py-4">
@@ -237,6 +240,7 @@ const CreateAdPage = () => {
 
       <ThemedBottomNav />
     </div>
+    </>
   );
 };
 

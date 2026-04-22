@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/use-toast";
 import { ArrowLeft, Upload, Camera } from "lucide-react";
+import SEO from "@/components/SEO";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -84,7 +85,9 @@ const PromoterApply = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-6">
+    <>
+      <SEO title={`Become a Promoter – I Dey Buy WhatsApp`} description={`Apply to become a verified WhatsApp group promoter and start earning today.`} />
+      <div className="min-h-screen bg-background pb-6">
       <div className="bg-gradient-to-r from-primary to-accent text-primary-foreground px-4 py-3 flex items-center gap-3 sticky top-0 z-50">
         <button onClick={() => navigate(-1)}><ArrowLeft size={20} /></button>
         <span className="font-bold">Become a Promoter</span>
@@ -157,6 +160,7 @@ const PromoterApply = () => {
         </Button>
       </form>
     </div>
+    </>
   );
 };
 

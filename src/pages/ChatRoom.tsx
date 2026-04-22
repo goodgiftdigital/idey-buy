@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Send, ExternalLink } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import SEO from "@/components/SEO";
 
 const ChatRoom = () => {
   const { id } = useParams();
@@ -85,7 +86,9 @@ const ChatRoom = () => {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-background">
+    <>
+      <SEO title={`Chat – I Dey Buy WhatsApp`} description={`Direct chat with promoters and buyers on the I Dey Buy WhatsApp marketplace.`} />
+      <div className="h-screen flex flex-col bg-background">
       {/* Header */}
       <div className="bg-primary text-primary-foreground px-4 py-3 flex items-center gap-3">
         <button onClick={() => navigate("/chat")}><ArrowLeft size={20} /></button>
@@ -117,6 +120,7 @@ const ChatRoom = () => {
                 </p>
               </div>
             </div>
+    </>
           );
         })}
         <div ref={bottomRef} />

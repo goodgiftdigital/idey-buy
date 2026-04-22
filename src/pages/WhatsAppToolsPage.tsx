@@ -11,6 +11,7 @@ import { toast } from "@/components/ui/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link, QrCode, Copy, ExternalLink, MessageCircle } from "lucide-react";
 import qrcode from "qrcode-generator";
+import SEO from "@/components/SEO";
 
 const WhatsAppTools = () => {
   const { user } = useAuth();
@@ -45,7 +46,9 @@ const WhatsAppTools = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <>
+      <SEO title={`WhatsApp Tools – AI Ad Scripts & Copy`} description={`Generate WhatsApp ad scripts, marketing copy and AI-powered promotional content.`} />
+      <div className="min-h-screen bg-background pb-20">
       <ThemedTopBar />
       <div className="p-4">
         <h1 className="text-xl font-bold mb-1">WhatsApp Tools</h1>
@@ -119,6 +122,7 @@ const WhatsAppTools = () => {
       </div>
       <ThemedBottomNav />
     </div>
+    </>
   );
 };
 

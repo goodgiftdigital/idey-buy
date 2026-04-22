@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Search, SlidersHorizontal } from "lucide-react";
+import SEO from "@/components/SEO";
 
 const PromoterMarketplace = () => {
   const { user, loading: authLoading } = useAuth();
@@ -77,7 +78,9 @@ const PromoterMarketplace = () => {
   const sorted = [...featured, ...rest];
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <>
+      <SEO title={`Promoter Marketplace – Find WhatsApp Promoters`} description={`Browse verified WhatsApp group promoters in Lagos and Nigeria. Filter by niche, price and rating.`} />
+      <div className="min-h-screen bg-background pb-20">
       <ThemedTopBar />
       
       <div className="px-4 pt-4">
@@ -147,6 +150,7 @@ const PromoterMarketplace = () => {
 
       <ThemedBottomNav />
     </div>
+    </>
   );
 };
 

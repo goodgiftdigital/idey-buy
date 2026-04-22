@@ -8,6 +8,7 @@ import { toast } from "@/components/ui/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { Briefcase, Megaphone } from "lucide-react";
 import logo from "@/assets/logo.jpg";
+import SEO from "@/components/SEO";
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -48,7 +49,9 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex items-center justify-center p-4">
+    <>
+      <SEO title={`Sign In or Sign Up – I Dey Buy WhatsApp`} description={`Create an account or log in to buy and sell WhatsApp group promotions in Nigeria.`} />
+      <div className="min-h-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex items-center justify-center p-4">
       <Card className="w-full max-w-md p-8">
         <div className="text-center mb-6">
           <img src={logo} alt="Idey Buy" className="w-20 h-20 rounded-2xl mx-auto mb-4 shadow-lg" />
@@ -121,6 +124,7 @@ const Auth = () => {
         )}
       </Card>
     </div>
+    </>
   );
 };
 

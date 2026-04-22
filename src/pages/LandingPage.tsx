@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import logo from "@/assets/logo.jpg";
 import { MessageCircle, Shield, Star, Users, Zap, TrendingUp, ArrowRight, Search, ShieldCheck, DollarSign, Download } from "lucide-react";
+import SEO from "@/components/SEO";
 
 const LandingPage = () => {
   const { user, loading } = useAuth();
@@ -40,11 +41,14 @@ const LandingPage = () => {
 
   if (loading) {
     return (
-      <div className="splash-screen">
+      <>
+        <SEO title={`I Dey Buy WhatsApp – Buy & Sell WhatsApp Groups in Lagos`} description={`Nigeria's #1 WhatsApp group marketplace. Buy, sell and promote WhatsApp groups across Lagos and Nigeria.`} />
+        <div className="splash-screen">
         <img src={logo} alt="Idey Buy" className="w-32 h-32 rounded-3xl shadow-2xl mb-4 animate-fade-in" />
         <h1 className="text-white text-2xl font-bold animate-fade-in">Idey Buy</h1>
         <p className="text-white/80 text-sm mt-2 animate-fade-in">WhatsApp Promotion Marketplace</p>
       </div>
+      </>
     );
   }
 

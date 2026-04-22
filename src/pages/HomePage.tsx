@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Search, ArrowRight, Megaphone, Users, TrendingUp } from "lucide-react";
+import SEO from "@/components/SEO";
 
 const HomePage = () => {
   const { user, loading: authLoading, isPromoter, promoterProfile } = useAuth();
@@ -44,7 +45,9 @@ const HomePage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20 animate-fade-in">
+    <>
+      <SEO title={`Home – I Dey Buy WhatsApp`} description={`Discover trending WhatsApp groups, promoters and ad opportunities in Nigeria.`} />
+      <div className="min-h-screen bg-background pb-20 animate-fade-in">
       <ThemedTopBar />
       <HomeSlider />
 
@@ -163,6 +166,7 @@ const HomePage = () => {
 
       <ThemedBottomNav />
     </div>
+    </>
   );
 };
 

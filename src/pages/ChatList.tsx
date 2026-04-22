@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import ThemedTopBar from "@/components/themed/ThemedTopBar";
 import ThemedBottomNav from "@/components/themed/ThemedBottomNav";
 import { formatDistanceToNow } from "date-fns";
+import SEO from "@/components/SEO";
 
 const ChatList = () => {
   const { user } = useAuth();
@@ -39,7 +40,9 @@ const ChatList = () => {
   }, [user]);
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <>
+      <SEO title={`Chats – I Dey Buy WhatsApp`} description={`View your conversations with promoters and businesses on I Dey Buy WhatsApp.`} />
+      <div className="min-h-screen bg-background pb-20">
       <ThemedTopBar />
       <div className="p-4">
         <h1 className="text-xl font-bold mb-4">Messages</h1>
@@ -88,6 +91,7 @@ const ChatList = () => {
       </div>
       <ThemedBottomNav />
     </div>
+    </>
   );
 };
 

@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
 import { ArrowLeft, Upload, CheckCircle, Image as ImageIcon, Link as LinkIcon, X, CreditCard, Coins } from "lucide-react";
+import SEO from "@/components/SEO";
 
 type PayMethod = "credits" | "paystack";
 
@@ -160,7 +161,9 @@ const BookingPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-6">
+    <>
+      <SEO title={`Book Promoter – I Dey Buy WhatsApp`} description={`Book a WhatsApp group promotion securely with credits or Paystack.`} />
+      <div className="min-h-screen bg-background pb-6">
       <div className="bg-gradient-to-r from-primary to-accent text-primary-foreground px-4 py-3 flex items-center gap-3 sticky top-0 z-50">
         <button onClick={() => navigate(-1)}><ArrowLeft size={20} /></button>
         <span className="font-bold">Book Promotion</span>
@@ -301,6 +304,7 @@ const BookingPage = () => {
         )}
       </div>
     </div>
+    </>
   );
 };
 
