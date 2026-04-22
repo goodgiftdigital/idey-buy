@@ -375,15 +375,19 @@ const AdminDashboard = () => {
         </div>
 
         <Tabs defaultValue="promoters" className="w-full">
-          <TabsList className="grid grid-cols-8 w-full">
-            <TabsTrigger value="promoters" className="text-xs"><ShieldCheck size={12} /></TabsTrigger>
-            <TabsTrigger value="bookings" className="text-xs"><BookOpen size={12} /></TabsTrigger>
-            <TabsTrigger value="users" className="text-xs"><Users size={12} /></TabsTrigger>
-            <TabsTrigger value="fund" className="text-xs"><Wallet size={12} /></TabsTrigger>
-            <TabsTrigger value="templates" className="text-xs"><FileText size={12} /></TabsTrigger>
-            <TabsTrigger value="sliders" className="text-xs"><Image size={12} /></TabsTrigger>
-            <TabsTrigger value="notify" className="text-xs"><Bell size={12} /></TabsTrigger>
-            <TabsTrigger value="settings" className="text-xs"><Settings size={12} /></TabsTrigger>
+          <TabsList className="grid grid-cols-6 w-full mb-1">
+            <TabsTrigger value="promoters" className="text-[10px] gap-1"><ShieldCheck size={11} /></TabsTrigger>
+            <TabsTrigger value="bookings" className="text-[10px] gap-1"><BookOpen size={11} /></TabsTrigger>
+            <TabsTrigger value="users" className="text-[10px] gap-1"><Users size={11} /></TabsTrigger>
+            <TabsTrigger value="withdrawals" className="text-[10px] gap-1"><Banknote size={11} /></TabsTrigger>
+            <TabsTrigger value="plans" className="text-[10px] gap-1"><CreditCard size={11} /></TabsTrigger>
+            <TabsTrigger value="fund" className="text-[10px] gap-1"><Wallet size={11} /></TabsTrigger>
+          </TabsList>
+          <TabsList className="grid grid-cols-4 w-full">
+            <TabsTrigger value="templates" className="text-[10px] gap-1"><FileText size={11} /></TabsTrigger>
+            <TabsTrigger value="sliders" className="text-[10px] gap-1"><Image size={11} /></TabsTrigger>
+            <TabsTrigger value="notify" className="text-[10px] gap-1"><Bell size={11} /></TabsTrigger>
+            <TabsTrigger value="settings" className="text-[10px] gap-1"><Settings size={11} /></TabsTrigger>
           </TabsList>
 
           {/* PROMOTERS TAB */}
