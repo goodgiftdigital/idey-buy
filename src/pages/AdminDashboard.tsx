@@ -524,6 +524,97 @@ const AdminDashboard = () => {
             ))}
           </TabsContent>
 
+          {/* WITHDRAWALS TAB */}
+          <TabsContent value="withdrawals" className="space-y-3 mt-4">
+            <h3 className="font-bold text-sm">Withdrawal Requests ({withdrawals.length})</h3>
+            <div className="flex gap-2">
+              <Badge variant="outline" className="text-[9px]">Pending: {withdrawals.filter(w => w.status === "pending").length}</Badge>
+              <Badge variant="outline" className="text-[9px]">Paid: {withdrawals.filter(w => w.status === "approved").length}</Badge>
+            </div>
+            {withdrawals.length === 0 && (
+              <Card className="p-4 text-center text-xs text-muted-foreground">No withdrawal requests yet.</Card>
+            )}
+            {withdrawals.map(w => (
+              <Card key={w.id} className="p-3 space-y-2">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="font-bold text-sm">₦{Number(w.amount).toLocaleString()}</p>
+                    <p className="text-[10px] text-muted-foreground">{w.bank_name} • {w.account_number}</p>
+                    <p className="text-[10px]">{w.account_name}</p>
+                    <Badge className={`text-[7px] mt-1 ${
+                      w.status === "approved" ? "bg-primary/10 text-primary" :
+                      w.status === "pending" ? "bg-accent/10 text-accent" :
+                      "bg-destructive/10 text-destructive"
+                    }`}>{w.status}</Badge>
+                  </div>
+                </div>
+                {w.admin_note && <p className="text-[10px] text-muted-foreground italic">Note: {w.admin_note}</p>}
+                {w.status === "pending" && (
+                  <div className="space-y-1">
+                    <Input
+                      placeholder="Admin note (optional)"
+                      className="text-[10px] h-7"
+                      value={withdrawalNoteMap[w.id] || ""}
+                      onChange={e => setWithdrawalNoteMap(m => ({ ...m, [w.id]: e.target.value }))}
+                    />
+                    <div className="flex gap-1">
+                      <Button size="sm" className="flex-1 text-[10px]" onClick={() => processWithdrawal(w.id, "approved")}>
+                        <CheckCircle size={10} className="mr-1" /> Mark Paid
+                      </Button>
+                      <Button size="sm" variant="destructive" className="flex-1 text-[10px]" onClick={() => processWithdrawal(w.id, "rejected")}>
+                        <XCircle size={10} className="mr-1" /> Reject
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </Card>
+            ))}
+          </TabsContent>
+
+          {/* PLANS TAB */}
+          <TabsContent value="plans" className="space-y-3 mt-4">
+            <h3 className="font-bold text-sm">Subscription Plans</h3>
+            <Card className="p-3 space-y-2">
+              <Input placeholder="Plan name (e.g. Premium)" value={planName} onChange={e => setPlanName(e.target.value)} />
+              <div className="flex gap-2">
+                <Input type="number" placeholder="Price NGN" value={planPrice} onChange={e => setPlanPrice(e.target.value)} />
+                <select className="border rounded-md px-2 text-sm bg-background" value={planInterval} onChange={e => setPlanInterval(e.target.value)}>
+                  <option value="monthly">Monthly</option>
+                  <option value="annually">Annually</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+              </div>
+              <Textarea placeholder="Features (one per line)" rows={3} value={planFeatures} onChange={e => setPlanFeatures(e.target.value)} />
+              <Button onClick={createPlan} className="w-full">Create Plan</Button>
+            </Card>
+            {plans.map(p => (
+              <Card key={p.id} className="p-3">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="font-bold text-sm">{p.name}</p>
+                    <p className="text-xs text-primary font-bold">₦{Number(p.price_ngn).toLocaleString()}/{p.interval}</p>
+                    {Array.isArray(p.features) && p.features.length > 0 && (
+                      <ul className="text-[10px] text-muted-foreground mt-1 list-disc pl-3">
+                        {p.features.map((f: string, i: number) => <li key={i}>{f}</li>)}
+                      </ul>
+                    )}
+                    <Badge className={`text-[7px] mt-1 ${p.is_active ? "bg-primary/10 text-primary" : "bg-muted"}`}>
+                      {p.is_active ? "Active" : "Inactive"}
+                    </Badge>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Button size="sm" variant="outline" className="text-[10px]" onClick={() => togglePlanActive(p.id, p.is_active)}>
+                      {p.is_active ? "Disable" : "Enable"}
+                    </Button>
+                    <Button size="sm" variant="destructive" className="text-[10px]" onClick={() => deletePlan(p.id)}>
+                      <Trash2 size={10} />
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </TabsContent>
+
           {/* FUND TAB */}
           <TabsContent value="fund" className="space-y-4 mt-4">
             <h3 className="font-bold text-sm">Fund User Credits</h3>
