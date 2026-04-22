@@ -200,6 +200,98 @@ const AdminDashboard = () => {
     toast({ title: "Promoter rejected" });
   };
 
+  // Ban / unban promoter
+  const banPromoter = async (id: string) => {
+    const reason = banReasonMap[id] || "Violation of platform policy";
+    await supabase.from("promoter_profiles").update({ is_banned: true, banned_reason: reason, banned_at: new Date().toISOString() }).eq("id", id);
+    const pp = promoterApps.find(p => p.id === id);
+    if (pp) {
+      await supabase.from("notifications").insert({ user_id: pp.user_id, title: "🚫 Account Suspended", message: `Your promoter account has been suspended. Reason: ${reason}`, type: "system" });
+    }
+    setPromoterApps(prev => prev.map(p => p.id === id ? { ...p, is_banned: true, banned_reason: reason } : p));
+    toast({ title: "Promoter banned 🚫" });
+  };
+
+  const unbanPromoter = async (id: string) => {
+    await supabase.from("promoter_profiles").update({ is_banned: false, banned_reason: null, banned_at: null }).eq("id", id);
+    const pp = promoterApps.find(p => p.id === id);
+    if (pp) {
+      await supabase.from("notifications").insert({ user_id: pp.user_id, title: "✅ Account Restored", message: "Your promoter account has been reinstated. Welcome back!", type: "system" });
+    }
+    setPromoterApps(prev => prev.map(p => p.id === id ? { ...p, is_banned: false, banned_reason: null } : p));
+    toast({ title: "Promoter unbanned ✅" });
+  };
+
+  // AI dispute summarize
+  const summarizeDispute = async (bookingId: string) => {
+    setAiSummarizing(bookingId);
+    try {
+      const { error } = await supabase.functions.invoke("ai-dispute-summary", {
+        body: { booking_id: bookingId, dispute_reason: "Admin requested AI review" },
+      });
+      if (error) throw error;
+      toast({ title: "AI summary sent to admins ✨" });
+    } catch (err: any) {
+      toast({ title: "AI summary failed", description: err.message, variant: "destructive" });
+    } finally {
+      setAiSummarizing(null);
+    }
+  };
+
+  // Subscription plans
+  const createPlan = async () => {
+    if (!planName || !planPrice) return;
+    const features = planFeatures.split("\n").map(f => f.trim()).filter(Boolean);
+    const { data, error } = await supabase.from("subscription_plans").insert({
+      name: planName,
+      price_ngn: parseFloat(planPrice),
+      interval: planInterval,
+      features,
+    }).select().single();
+    if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
+    setPlans(prev => [...prev, data]);
+    toast({ title: "Plan created! ✅" });
+    setPlanName(""); setPlanPrice(""); setPlanFeatures("");
+  };
+
+  const togglePlanActive = async (id: string, isActive: boolean) => {
+    await supabase.from("subscription_plans").update({ is_active: !isActive }).eq("id", id);
+    setPlans(prev => prev.map(p => p.id === id ? { ...p, is_active: !isActive } : p));
+  };
+
+  const deletePlan = async (id: string) => {
+    await supabase.from("subscription_plans").delete().eq("id", id);
+    setPlans(prev => prev.filter(p => p.id !== id));
+    toast({ title: "Plan deleted" });
+  };
+
+  // Withdrawals
+  const processWithdrawal = async (id: string, action: "approved" | "rejected") => {
+    const w = withdrawals.find(x => x.id === id);
+    if (!w) return;
+    const note = withdrawalNoteMap[id] || (action === "approved" ? "Paid out" : "Rejected by admin");
+
+    if (action === "rejected") {
+      // Refund the wallet balance
+      const { data: prof } = await supabase.from("profiles").select("wallet_balance").eq("id", w.promoter_user_id).single();
+      if (prof) {
+        await supabase.from("profiles").update({ wallet_balance: Number(prof.wallet_balance) + Number(w.amount) }).eq("id", w.promoter_user_id);
+      }
+    }
+
+    await supabase.from("withdrawal_requests").update({ status: action, admin_note: note, processed_at: new Date().toISOString() }).eq("id", id);
+    await supabase.from("notifications").insert({
+      user_id: w.promoter_user_id,
+      title: action === "approved" ? "💸 Withdrawal Paid" : "❌ Withdrawal Rejected",
+      message: action === "approved"
+        ? `₦${Number(w.amount).toLocaleString()} sent to ${w.bank_name} ${w.account_number}.`
+        : `Your withdrawal request for ₦${Number(w.amount).toLocaleString()} was rejected. Reason: ${note}. Funds returned to wallet.`,
+      type: "system",
+    });
+    setWithdrawals(prev => prev.map(x => x.id === id ? { ...x, status: action, admin_note: note } : x));
+    toast({ title: `Withdrawal ${action} ✅` });
+  };
+
   // Booking dispute resolution
   const resolveDispute = async (bookingId: string, action: "refund" | "release") => {
     const booking = allBookings.find(b => b.id === bookingId);
