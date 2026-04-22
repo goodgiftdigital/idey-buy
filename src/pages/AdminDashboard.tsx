@@ -23,8 +23,18 @@ const AdminDashboard = () => {
   const [promoterApps, setPromoterApps] = useState<any[]>([]);
   const [allBookings, setAllBookings] = useState<any[]>([]);
   const [templates, setTemplates] = useState<any[]>([]);
+  const [plans, setPlans] = useState<any[]>([]);
+  const [withdrawals, setWithdrawals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [userSearch, setUserSearch] = useState("");
+  const [aiSummarizing, setAiSummarizing] = useState<string | null>(null);
+  const [banReasonMap, setBanReasonMap] = useState<Record<string, string>>({});
+  const [withdrawalNoteMap, setWithdrawalNoteMap] = useState<Record<string, string>>({});
+  // Plan form
+  const [planName, setPlanName] = useState("");
+  const [planPrice, setPlanPrice] = useState("");
+  const [planInterval, setPlanInterval] = useState("monthly");
+  const [planFeatures, setPlanFeatures] = useState("");
 
   // Form states
   const [notifTitle, setNotifTitle] = useState("");
