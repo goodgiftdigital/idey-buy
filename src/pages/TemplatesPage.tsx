@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { Copy, FileText } from "lucide-react";
+import SEO from "@/components/SEO";
 
 const TemplatesPage = () => {
   const { user } = useAuth();
@@ -30,7 +31,9 @@ const TemplatesPage = () => {
   const categories = [...new Set(templates.map(t => t.category))];
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <>
+      <SEO title={`WhatsApp Promotion Templates`} description={`Ready-made WhatsApp promotion templates for product sales, discounts and event announcements.`} />
+      <div className="min-h-screen bg-background pb-20">
       <ThemedTopBar />
       <div className="p-4">
         <h1 className="font-bold text-lg mb-1">Promotion Templates</h1>
@@ -66,6 +69,7 @@ const TemplatesPage = () => {
       </div>
       <ThemedBottomNav />
     </div>
+    </>
   );
 };
 

@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
 import { ArrowLeft, Crown, CheckCircle, Sparkles } from "lucide-react";
+import SEO from "@/components/SEO";
 
 const PromoterSubscription = () => {
   const { user, promoterProfile } = useAuth();
@@ -49,12 +50,15 @@ const PromoterSubscription = () => {
 
   if (!promoterProfile) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 text-center">
+      <>
+        <SEO title={`Promoter Subscription – Premium Plans`} description={`Upgrade your promoter account with premium subscription plans and direct Paystack payouts.`} />
+        <div className="min-h-screen flex items-center justify-center p-6 text-center">
         <div>
           <p className="font-bold mb-2">Promoter only</p>
           <Button onClick={() => navigate("/promoter/apply")}>Apply as Promoter</Button>
         </div>
       </div>
+      </>
     );
   }
 

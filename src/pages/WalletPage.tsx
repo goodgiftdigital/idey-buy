@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Wallet, TrendingUp, TrendingDown, Gift, Share2, LogIn } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import SEO from "@/components/SEO";
 
 const WalletPage = () => {
   const { user, creditBalance } = useAuth();
@@ -34,7 +35,9 @@ const WalletPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <>
+      <SEO title={`Wallet & Credits – I Dey Buy WhatsApp`} description={`Manage your credit balance, top-ups and transactions on I Dey Buy WhatsApp.`} />
+      <div className="min-h-screen bg-background pb-20">
       <ThemedTopBar />
       <div className="p-4 space-y-4">
         <Card className="p-6 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground">
@@ -101,6 +104,7 @@ const WalletPage = () => {
       </div>
       <ThemedBottomNav />
     </div>
+    </>
   );
 };
 

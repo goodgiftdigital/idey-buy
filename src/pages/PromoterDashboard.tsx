@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
 import { ArrowLeft, Plus, Trash2, Clock, DollarSign, Users, Eye, ExternalLink, Download, Copy, Link2, FileText, Crown, Banknote } from "lucide-react";
+import SEO from "@/components/SEO";
 
 const PromoterDashboard = () => {
   const { user, promoterProfile, refreshPromoterProfile } = useAuth();
@@ -227,11 +228,14 @@ const PromoterDashboard = () => {
 
   if (!promoterProfile) {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">
+      <>
+        <SEO title={`Promoter Dashboard – I Dey Buy WhatsApp`} description={`Manage your groups, bookings, earnings and Paystack settings as a promoter.`} />
+        <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">
         <p className="text-lg font-bold mb-2">Not a promoter yet</p>
         <p className="text-sm text-muted-foreground mb-4">Apply to become a verified promoter</p>
         <Button onClick={() => navigate("/promoter/apply")}>Apply Now</Button>
       </div>
+      </>
     );
   }
 

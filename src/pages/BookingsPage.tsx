@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/use-toast";
 import { Star, CheckCircle, AlertTriangle, ExternalLink, Megaphone } from "lucide-react";
+import SEO from "@/components/SEO";
 
 const STEPS: Record<string, number> = { pending: 0, approved: 1, posted: 2, completed: 3, disputed: 2 };
 const STEP_LABELS = ["Pending", "Approved", "Posted", "Completed"];
@@ -157,7 +158,9 @@ const BookingsPage = () => {
   }[status] || "bg-muted text-muted-foreground");
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <>
+      <SEO title={`My Bookings – I Dey Buy WhatsApp`} description={`Track your active and completed promotion bookings in one place.`} />
+      <div className="min-h-screen bg-background pb-20">
       <ThemedTopBar />
       <div className="p-4 space-y-3 animate-fade-in">
         <h1 className="font-bold text-lg">My Bookings</h1>
@@ -294,6 +297,7 @@ const BookingsPage = () => {
                   </div>
                 )}
               </Card>
+    </>
             );
           })
         )}

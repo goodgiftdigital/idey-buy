@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/use-toast";
 import { LogOut, Edit, Wallet, Camera, Megaphone, Briefcase, ShieldCheck } from "lucide-react";
+import SEO from "@/components/SEO";
 
 const ProfilePage = () => {
   const { user, profile, creditBalance, signOut, refreshProfile, isAdmin, isPromoter, promoterProfile } = useAuth();
@@ -67,7 +68,9 @@ const ProfilePage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20 animate-fade-in">
+    <>
+      <SEO title={`My Profile – I Dey Buy WhatsApp`} description={`Manage your profile, settings and preferences on I Dey Buy WhatsApp.`} />
+      <div className="min-h-screen bg-background pb-20 animate-fade-in">
       <ThemedTopBar />
       <div className="p-4 space-y-4">
         <Card className="p-4">
@@ -155,6 +158,7 @@ const ProfilePage = () => {
       </div>
       <ThemedBottomNav />
     </div>
+    </>
   );
 };
 

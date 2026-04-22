@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import GroupDetailModal from "@/components/GroupDetailModal";
 import { ArrowLeft, ShieldCheck, Star, Users, Zap, MessageCircle, Calendar, Clock } from "lucide-react";
+import SEO from "@/components/SEO";
 
 const PromoterProfile = () => {
   const { id } = useParams();
@@ -77,7 +78,9 @@ const PromoterProfile = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-6">
+    <>
+      <SEO title={`Promoter Profile – I Dey Buy WhatsApp`} description={`View promoter details, groups, pricing and reviews before booking.`} />
+      <div className="min-h-screen bg-background pb-6">
       <div className="bg-gradient-to-br from-primary to-accent text-primary-foreground px-4 py-4 animate-fade-in">
         <button onClick={() => navigate(-1)} className="mb-3"><ArrowLeft size={20} /></button>
         <div className="flex items-start gap-4">
@@ -176,6 +179,7 @@ const PromoterProfile = () => {
                     </div>
                   </div>
                 </Card>
+    </>
               );
             })}
           </div>
