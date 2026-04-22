@@ -59,7 +59,7 @@ const AdminDashboard = () => {
   useEffect(() => {
     if (!user || !isAdmin) { navigate("/"); return; }
     const load = async () => {
-      const [{ data: u }, { data: s }, { data: sl }, { data: cats }, { data: roles }, { data: pa }, { data: bk }, { data: tpl }] = await Promise.all([
+      const [{ data: u }, { data: s }, { data: sl }, { data: cats }, { data: roles }, { data: pa }, { data: bk }, { data: tpl }, { data: pl }, { data: wd }] = await Promise.all([
         supabase.from("profiles").select("*").order("created_at", { ascending: false }),
         supabase.from("admin_settings").select("*"),
         supabase.from("sliders").select("*").order("sort_order"),
@@ -68,6 +68,8 @@ const AdminDashboard = () => {
         supabase.from("promoter_profiles").select("*").order("created_at", { ascending: false }),
         supabase.from("bookings").select("*, promoter_groups(group_name), promoter_profiles(brand_name), profiles:business_id(username)").order("created_at", { ascending: false }),
         supabase.from("promotion_templates").select("*").order("category"),
+        supabase.from("subscription_plans").select("*").order("price_ngn"),
+        supabase.from("withdrawal_requests").select("*").order("created_at", { ascending: false }),
       ]);
       setUsers(u || []);
       const settingsMap: Record<string, string> = {};
@@ -79,6 +81,8 @@ const AdminDashboard = () => {
       setPromoterApps(pa || []);
       setAllBookings(bk || []);
       setTemplates(tpl || []);
+      setPlans(pl || []);
+      setWithdrawals(wd || []);
       setLoading(false);
     };
     load();
