@@ -479,13 +479,18 @@ const AdminDashboard = () => {
                   <p className="text-sm font-bold text-primary">₦{Number(b.amount).toLocaleString()}</p>
                 </div>
                 {b.status === "disputed" && (
-                  <div className="flex gap-1 mt-2">
-                    <Button size="sm" className="flex-1 text-[10px]" onClick={() => resolveDispute(b.id, "release")}>
-                      Release to Promoter
+                  <div className="space-y-1 mt-2">
+                    <Button size="sm" variant="outline" className="w-full text-[10px]" disabled={aiSummarizing === b.id} onClick={() => summarizeDispute(b.id)}>
+                      <Sparkles size={10} className="mr-1" /> {aiSummarizing === b.id ? "Summarizing…" : "AI Summarize for Admins"}
                     </Button>
-                    <Button size="sm" variant="destructive" className="flex-1 text-[10px]" onClick={() => resolveDispute(b.id, "refund")}>
-                      Refund Business
-                    </Button>
+                    <div className="flex gap-1">
+                      <Button size="sm" className="flex-1 text-[10px]" onClick={() => resolveDispute(b.id, "release")}>
+                        Release to Promoter
+                      </Button>
+                      <Button size="sm" variant="destructive" className="flex-1 text-[10px]" onClick={() => resolveDispute(b.id, "refund")}>
+                        Refund Business
+                      </Button>
+                    </div>
                   </div>
                 )}
               </Card>
