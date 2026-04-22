@@ -400,7 +400,7 @@ const AdminDashboard = () => {
             {promoterApps.map(p => (
               <Card key={p.id} className="p-3">
                 <div className="flex items-start justify-between">
-                  <div>
+                  <div className="cursor-pointer flex-1" onClick={() => navigate(`/admin/promoter/${p.id}`)}>
                     <div className="flex items-center gap-1.5">
                       <p className="font-bold text-sm">{p.brand_name}</p>
                       {p.is_verified && <ShieldCheck size={12} className="text-primary" />}
@@ -504,24 +504,41 @@ const AdminDashboard = () => {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={14} />
               <Input placeholder="Search users..." value={userSearch} onChange={(e) => setUserSearch(e.target.value)} className="pl-9 text-sm" />
             </div>
-            {filteredUsers.map((u) => (
-              <Card key={u.id} className="p-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-semibold text-sm">{u.username || "No username"}</p>
-                    <p className="text-xs text-muted-foreground">Credits: {u.credit_balance} • {u.user_type || "business"}</p>
-                    {isUserAdmin(u.id) && <Badge className="text-[8px] bg-accent text-accent-foreground">Admin</Badge>}
+            {filteredUsers.map((u) => {
+              const initials = (u.username || u.full_name || "U").slice(0, 2).toUpperCase();
+              return (
+                <Card key={u.id} className="p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      className="flex items-center gap-2 flex-1 min-w-0 text-left hover:opacity-80 transition"
+                      onClick={() => navigate(`/admin/user/${u.id}`)}
+                    >
+                      {u.avatar_url ? (
+                        <img src={u.avatar_url} alt={u.username || "User avatar"} className="h-9 w-9 rounded-full object-cover ring-1 ring-border" />
+                      ) : (
+                        <div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">{initials}</div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm truncate">{u.username || "No username"}</p>
+                        <p className="text-xs text-muted-foreground">Credits: {u.credit_balance} • ₦{Number(u.wallet_balance || 0).toLocaleString()} • {u.user_type || "business"}</p>
+                        <div className="flex gap-1 mt-0.5">
+                          {isUserAdmin(u.id) && <Badge className="text-[8px] bg-accent text-accent-foreground">Admin</Badge>}
+                          {u.is_promoter && <Badge className="text-[8px] bg-primary/10 text-primary">Promoter</Badge>}
+                        </div>
+                      </div>
+                    </button>
+                    <div className="flex gap-1 shrink-0">
+                      {isUserAdmin(u.id) ? (
+                        <Button size="sm" variant="destructive" onClick={() => removeAdmin(u.id)} className="text-xs"><ShieldOff size={12} /></Button>
+                      ) : (
+                        <Button size="sm" variant="outline" onClick={() => makeAdmin(u.id)} className="text-xs"><Shield size={12} /></Button>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex gap-1">
-                    {isUserAdmin(u.id) ? (
-                      <Button size="sm" variant="destructive" onClick={() => removeAdmin(u.id)} className="text-xs"><ShieldOff size={12} /></Button>
-                    ) : (
-                      <Button size="sm" variant="outline" onClick={() => makeAdmin(u.id)} className="text-xs"><Shield size={12} /></Button>
-                    )}
-                  </div>
-                </div>
-              </Card>
-            ))}
+                </Card>
+              );
+            })}
           </TabsContent>
 
           {/* WITHDRAWALS TAB */}
