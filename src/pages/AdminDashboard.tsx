@@ -412,6 +412,12 @@ const AdminDashboard = () => {
                       p.verification_status === "pending" ? "bg-accent/10 text-accent" :
                       "bg-destructive/10 text-destructive"
                     }`}>{p.verification_status}</Badge>
+                    {p.is_banned && (
+                      <Badge variant="destructive" className="text-[7px] mt-1 ml-1">BANNED</Badge>
+                    )}
+                    {p.banned_reason && (
+                      <p className="text-[9px] text-destructive mt-1">Reason: {p.banned_reason}</p>
+                    )}
                   </div>
                 </div>
                 {p.verification_status === "pending" && (
@@ -422,6 +428,27 @@ const AdminDashboard = () => {
                     <Button size="sm" variant="destructive" className="flex-1 text-[10px]" onClick={() => rejectPromoter(p.id)}>
                       <XCircle size={10} className="mr-0.5" /> Reject
                     </Button>
+                  </div>
+                )}
+                {p.verification_status === "approved" && (
+                  <div className="mt-2 space-y-1">
+                    {!p.is_banned ? (
+                      <>
+                        <Input
+                          placeholder="Ban reason (optional)"
+                          className="text-[10px] h-7"
+                          value={banReasonMap[p.id] || ""}
+                          onChange={e => setBanReasonMap(m => ({ ...m, [p.id]: e.target.value }))}
+                        />
+                        <Button size="sm" variant="destructive" className="w-full text-[10px]" onClick={() => banPromoter(p.id)}>
+                          <Ban size={10} className="mr-1" /> Ban Promoter
+                        </Button>
+                      </>
+                    ) : (
+                      <Button size="sm" className="w-full text-[10px]" onClick={() => unbanPromoter(p.id)}>
+                        <CheckCircle size={10} className="mr-1" /> Unban
+                      </Button>
+                    )}
                   </div>
                 )}
               </Card>
