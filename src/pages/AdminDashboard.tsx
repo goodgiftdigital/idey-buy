@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Users, Settings, Image, Bell, Shield, Wallet, FolderPlus, Upload, Link, Search, Trash2, ShieldOff, Palette, Megaphone, CheckCircle, XCircle, Clock, ShieldCheck, FileText, DollarSign, BookOpen } from "lucide-react";
+import { ArrowLeft, Users, Settings, Image, Bell, Shield, Wallet, FolderPlus, Upload, Link, Search, Trash2, ShieldOff, Palette, Megaphone, CheckCircle, XCircle, Clock, ShieldCheck, FileText, DollarSign, BookOpen, Ban, CreditCard, Banknote, Sparkles } from "lucide-react";
 
 const AdminDashboard = () => {
   const { user, isAdmin } = useAuth();
@@ -23,8 +23,18 @@ const AdminDashboard = () => {
   const [promoterApps, setPromoterApps] = useState<any[]>([]);
   const [allBookings, setAllBookings] = useState<any[]>([]);
   const [templates, setTemplates] = useState<any[]>([]);
+  const [plans, setPlans] = useState<any[]>([]);
+  const [withdrawals, setWithdrawals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [userSearch, setUserSearch] = useState("");
+  const [aiSummarizing, setAiSummarizing] = useState<string | null>(null);
+  const [banReasonMap, setBanReasonMap] = useState<Record<string, string>>({});
+  const [withdrawalNoteMap, setWithdrawalNoteMap] = useState<Record<string, string>>({});
+  // Plan form
+  const [planName, setPlanName] = useState("");
+  const [planPrice, setPlanPrice] = useState("");
+  const [planInterval, setPlanInterval] = useState("monthly");
+  const [planFeatures, setPlanFeatures] = useState("");
 
   // Form states
   const [notifTitle, setNotifTitle] = useState("");
@@ -49,7 +59,7 @@ const AdminDashboard = () => {
   useEffect(() => {
     if (!user || !isAdmin) { navigate("/"); return; }
     const load = async () => {
-      const [{ data: u }, { data: s }, { data: sl }, { data: cats }, { data: roles }, { data: pa }, { data: bk }, { data: tpl }] = await Promise.all([
+      const [{ data: u }, { data: s }, { data: sl }, { data: cats }, { data: roles }, { data: pa }, { data: bk }, { data: tpl }, { data: pl }, { data: wd }] = await Promise.all([
         supabase.from("profiles").select("*").order("created_at", { ascending: false }),
         supabase.from("admin_settings").select("*"),
         supabase.from("sliders").select("*").order("sort_order"),
@@ -58,6 +68,8 @@ const AdminDashboard = () => {
         supabase.from("promoter_profiles").select("*").order("created_at", { ascending: false }),
         supabase.from("bookings").select("*, promoter_groups(group_name), promoter_profiles(brand_name), profiles:business_id(username)").order("created_at", { ascending: false }),
         supabase.from("promotion_templates").select("*").order("category"),
+        supabase.from("subscription_plans").select("*").order("price_ngn"),
+        supabase.from("withdrawal_requests").select("*").order("created_at", { ascending: false }),
       ]);
       setUsers(u || []);
       const settingsMap: Record<string, string> = {};
@@ -69,6 +81,8 @@ const AdminDashboard = () => {
       setPromoterApps(pa || []);
       setAllBookings(bk || []);
       setTemplates(tpl || []);
+      setPlans(pl || []);
+      setWithdrawals(wd || []);
       setLoading(false);
     };
     load();
@@ -186,6 +200,98 @@ const AdminDashboard = () => {
     toast({ title: "Promoter rejected" });
   };
 
+  // Ban / unban promoter
+  const banPromoter = async (id: string) => {
+    const reason = banReasonMap[id] || "Violation of platform policy";
+    await supabase.from("promoter_profiles").update({ is_banned: true, banned_reason: reason, banned_at: new Date().toISOString() }).eq("id", id);
+    const pp = promoterApps.find(p => p.id === id);
+    if (pp) {
+      await supabase.from("notifications").insert({ user_id: pp.user_id, title: "🚫 Account Suspended", message: `Your promoter account has been suspended. Reason: ${reason}`, type: "system" });
+    }
+    setPromoterApps(prev => prev.map(p => p.id === id ? { ...p, is_banned: true, banned_reason: reason } : p));
+    toast({ title: "Promoter banned 🚫" });
+  };
+
+  const unbanPromoter = async (id: string) => {
+    await supabase.from("promoter_profiles").update({ is_banned: false, banned_reason: null, banned_at: null }).eq("id", id);
+    const pp = promoterApps.find(p => p.id === id);
+    if (pp) {
+      await supabase.from("notifications").insert({ user_id: pp.user_id, title: "✅ Account Restored", message: "Your promoter account has been reinstated. Welcome back!", type: "system" });
+    }
+    setPromoterApps(prev => prev.map(p => p.id === id ? { ...p, is_banned: false, banned_reason: null } : p));
+    toast({ title: "Promoter unbanned ✅" });
+  };
+
+  // AI dispute summarize
+  const summarizeDispute = async (bookingId: string) => {
+    setAiSummarizing(bookingId);
+    try {
+      const { error } = await supabase.functions.invoke("ai-dispute-summary", {
+        body: { booking_id: bookingId, dispute_reason: "Admin requested AI review" },
+      });
+      if (error) throw error;
+      toast({ title: "AI summary sent to admins ✨" });
+    } catch (err: any) {
+      toast({ title: "AI summary failed", description: err.message, variant: "destructive" });
+    } finally {
+      setAiSummarizing(null);
+    }
+  };
+
+  // Subscription plans
+  const createPlan = async () => {
+    if (!planName || !planPrice) return;
+    const features = planFeatures.split("\n").map(f => f.trim()).filter(Boolean);
+    const { data, error } = await supabase.from("subscription_plans").insert({
+      name: planName,
+      price_ngn: parseFloat(planPrice),
+      interval: planInterval,
+      features,
+    }).select().single();
+    if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
+    setPlans(prev => [...prev, data]);
+    toast({ title: "Plan created! ✅" });
+    setPlanName(""); setPlanPrice(""); setPlanFeatures("");
+  };
+
+  const togglePlanActive = async (id: string, isActive: boolean) => {
+    await supabase.from("subscription_plans").update({ is_active: !isActive }).eq("id", id);
+    setPlans(prev => prev.map(p => p.id === id ? { ...p, is_active: !isActive } : p));
+  };
+
+  const deletePlan = async (id: string) => {
+    await supabase.from("subscription_plans").delete().eq("id", id);
+    setPlans(prev => prev.filter(p => p.id !== id));
+    toast({ title: "Plan deleted" });
+  };
+
+  // Withdrawals
+  const processWithdrawal = async (id: string, action: "approved" | "rejected") => {
+    const w = withdrawals.find(x => x.id === id);
+    if (!w) return;
+    const note = withdrawalNoteMap[id] || (action === "approved" ? "Paid out" : "Rejected by admin");
+
+    if (action === "rejected") {
+      // Refund the wallet balance
+      const { data: prof } = await supabase.from("profiles").select("wallet_balance").eq("id", w.promoter_user_id).single();
+      if (prof) {
+        await supabase.from("profiles").update({ wallet_balance: Number(prof.wallet_balance) + Number(w.amount) }).eq("id", w.promoter_user_id);
+      }
+    }
+
+    await supabase.from("withdrawal_requests").update({ status: action, admin_note: note, processed_at: new Date().toISOString() }).eq("id", id);
+    await supabase.from("notifications").insert({
+      user_id: w.promoter_user_id,
+      title: action === "approved" ? "💸 Withdrawal Paid" : "❌ Withdrawal Rejected",
+      message: action === "approved"
+        ? `₦${Number(w.amount).toLocaleString()} sent to ${w.bank_name} ${w.account_number}.`
+        : `Your withdrawal request for ₦${Number(w.amount).toLocaleString()} was rejected. Reason: ${note}. Funds returned to wallet.`,
+      type: "system",
+    });
+    setWithdrawals(prev => prev.map(x => x.id === id ? { ...x, status: action, admin_note: note } : x));
+    toast({ title: `Withdrawal ${action} ✅` });
+  };
+
   // Booking dispute resolution
   const resolveDispute = async (bookingId: string, action: "refund" | "release") => {
     const booking = allBookings.find(b => b.id === bookingId);
@@ -269,15 +375,19 @@ const AdminDashboard = () => {
         </div>
 
         <Tabs defaultValue="promoters" className="w-full">
-          <TabsList className="grid grid-cols-8 w-full">
-            <TabsTrigger value="promoters" className="text-xs"><ShieldCheck size={12} /></TabsTrigger>
-            <TabsTrigger value="bookings" className="text-xs"><BookOpen size={12} /></TabsTrigger>
-            <TabsTrigger value="users" className="text-xs"><Users size={12} /></TabsTrigger>
-            <TabsTrigger value="fund" className="text-xs"><Wallet size={12} /></TabsTrigger>
-            <TabsTrigger value="templates" className="text-xs"><FileText size={12} /></TabsTrigger>
-            <TabsTrigger value="sliders" className="text-xs"><Image size={12} /></TabsTrigger>
-            <TabsTrigger value="notify" className="text-xs"><Bell size={12} /></TabsTrigger>
-            <TabsTrigger value="settings" className="text-xs"><Settings size={12} /></TabsTrigger>
+          <TabsList className="grid grid-cols-6 w-full mb-1">
+            <TabsTrigger value="promoters" className="text-[10px] gap-1"><ShieldCheck size={11} /></TabsTrigger>
+            <TabsTrigger value="bookings" className="text-[10px] gap-1"><BookOpen size={11} /></TabsTrigger>
+            <TabsTrigger value="users" className="text-[10px] gap-1"><Users size={11} /></TabsTrigger>
+            <TabsTrigger value="withdrawals" className="text-[10px] gap-1"><Banknote size={11} /></TabsTrigger>
+            <TabsTrigger value="plans" className="text-[10px] gap-1"><CreditCard size={11} /></TabsTrigger>
+            <TabsTrigger value="fund" className="text-[10px] gap-1"><Wallet size={11} /></TabsTrigger>
+          </TabsList>
+          <TabsList className="grid grid-cols-4 w-full">
+            <TabsTrigger value="templates" className="text-[10px] gap-1"><FileText size={11} /></TabsTrigger>
+            <TabsTrigger value="sliders" className="text-[10px] gap-1"><Image size={11} /></TabsTrigger>
+            <TabsTrigger value="notify" className="text-[10px] gap-1"><Bell size={11} /></TabsTrigger>
+            <TabsTrigger value="settings" className="text-[10px] gap-1"><Settings size={11} /></TabsTrigger>
           </TabsList>
 
           {/* PROMOTERS TAB */}
@@ -302,6 +412,12 @@ const AdminDashboard = () => {
                       p.verification_status === "pending" ? "bg-accent/10 text-accent" :
                       "bg-destructive/10 text-destructive"
                     }`}>{p.verification_status}</Badge>
+                    {p.is_banned && (
+                      <Badge variant="destructive" className="text-[7px] mt-1 ml-1">BANNED</Badge>
+                    )}
+                    {p.banned_reason && (
+                      <p className="text-[9px] text-destructive mt-1">Reason: {p.banned_reason}</p>
+                    )}
                   </div>
                 </div>
                 {p.verification_status === "pending" && (
@@ -312,6 +428,27 @@ const AdminDashboard = () => {
                     <Button size="sm" variant="destructive" className="flex-1 text-[10px]" onClick={() => rejectPromoter(p.id)}>
                       <XCircle size={10} className="mr-0.5" /> Reject
                     </Button>
+                  </div>
+                )}
+                {p.verification_status === "approved" && (
+                  <div className="mt-2 space-y-1">
+                    {!p.is_banned ? (
+                      <>
+                        <Input
+                          placeholder="Ban reason (optional)"
+                          className="text-[10px] h-7"
+                          value={banReasonMap[p.id] || ""}
+                          onChange={e => setBanReasonMap(m => ({ ...m, [p.id]: e.target.value }))}
+                        />
+                        <Button size="sm" variant="destructive" className="w-full text-[10px]" onClick={() => banPromoter(p.id)}>
+                          <Ban size={10} className="mr-1" /> Ban Promoter
+                        </Button>
+                      </>
+                    ) : (
+                      <Button size="sm" className="w-full text-[10px]" onClick={() => unbanPromoter(p.id)}>
+                        <CheckCircle size={10} className="mr-1" /> Unban
+                      </Button>
+                    )}
                   </div>
                 )}
               </Card>
@@ -342,13 +479,18 @@ const AdminDashboard = () => {
                   <p className="text-sm font-bold text-primary">₦{Number(b.amount).toLocaleString()}</p>
                 </div>
                 {b.status === "disputed" && (
-                  <div className="flex gap-1 mt-2">
-                    <Button size="sm" className="flex-1 text-[10px]" onClick={() => resolveDispute(b.id, "release")}>
-                      Release to Promoter
+                  <div className="space-y-1 mt-2">
+                    <Button size="sm" variant="outline" className="w-full text-[10px]" disabled={aiSummarizing === b.id} onClick={() => summarizeDispute(b.id)}>
+                      <Sparkles size={10} className="mr-1" /> {aiSummarizing === b.id ? "Summarizing…" : "AI Summarize for Admins"}
                     </Button>
-                    <Button size="sm" variant="destructive" className="flex-1 text-[10px]" onClick={() => resolveDispute(b.id, "refund")}>
-                      Refund Business
-                    </Button>
+                    <div className="flex gap-1">
+                      <Button size="sm" className="flex-1 text-[10px]" onClick={() => resolveDispute(b.id, "release")}>
+                        Release to Promoter
+                      </Button>
+                      <Button size="sm" variant="destructive" className="flex-1 text-[10px]" onClick={() => resolveDispute(b.id, "refund")}>
+                        Refund Business
+                      </Button>
+                    </div>
                   </div>
                 )}
               </Card>
@@ -376,6 +518,97 @@ const AdminDashboard = () => {
                     ) : (
                       <Button size="sm" variant="outline" onClick={() => makeAdmin(u.id)} className="text-xs"><Shield size={12} /></Button>
                     )}
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </TabsContent>
+
+          {/* WITHDRAWALS TAB */}
+          <TabsContent value="withdrawals" className="space-y-3 mt-4">
+            <h3 className="font-bold text-sm">Withdrawal Requests ({withdrawals.length})</h3>
+            <div className="flex gap-2">
+              <Badge variant="outline" className="text-[9px]">Pending: {withdrawals.filter(w => w.status === "pending").length}</Badge>
+              <Badge variant="outline" className="text-[9px]">Paid: {withdrawals.filter(w => w.status === "approved").length}</Badge>
+            </div>
+            {withdrawals.length === 0 && (
+              <Card className="p-4 text-center text-xs text-muted-foreground">No withdrawal requests yet.</Card>
+            )}
+            {withdrawals.map(w => (
+              <Card key={w.id} className="p-3 space-y-2">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="font-bold text-sm">₦{Number(w.amount).toLocaleString()}</p>
+                    <p className="text-[10px] text-muted-foreground">{w.bank_name} • {w.account_number}</p>
+                    <p className="text-[10px]">{w.account_name}</p>
+                    <Badge className={`text-[7px] mt-1 ${
+                      w.status === "approved" ? "bg-primary/10 text-primary" :
+                      w.status === "pending" ? "bg-accent/10 text-accent" :
+                      "bg-destructive/10 text-destructive"
+                    }`}>{w.status}</Badge>
+                  </div>
+                </div>
+                {w.admin_note && <p className="text-[10px] text-muted-foreground italic">Note: {w.admin_note}</p>}
+                {w.status === "pending" && (
+                  <div className="space-y-1">
+                    <Input
+                      placeholder="Admin note (optional)"
+                      className="text-[10px] h-7"
+                      value={withdrawalNoteMap[w.id] || ""}
+                      onChange={e => setWithdrawalNoteMap(m => ({ ...m, [w.id]: e.target.value }))}
+                    />
+                    <div className="flex gap-1">
+                      <Button size="sm" className="flex-1 text-[10px]" onClick={() => processWithdrawal(w.id, "approved")}>
+                        <CheckCircle size={10} className="mr-1" /> Mark Paid
+                      </Button>
+                      <Button size="sm" variant="destructive" className="flex-1 text-[10px]" onClick={() => processWithdrawal(w.id, "rejected")}>
+                        <XCircle size={10} className="mr-1" /> Reject
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </Card>
+            ))}
+          </TabsContent>
+
+          {/* PLANS TAB */}
+          <TabsContent value="plans" className="space-y-3 mt-4">
+            <h3 className="font-bold text-sm">Subscription Plans</h3>
+            <Card className="p-3 space-y-2">
+              <Input placeholder="Plan name (e.g. Premium)" value={planName} onChange={e => setPlanName(e.target.value)} />
+              <div className="flex gap-2">
+                <Input type="number" placeholder="Price NGN" value={planPrice} onChange={e => setPlanPrice(e.target.value)} />
+                <select className="border rounded-md px-2 text-sm bg-background" value={planInterval} onChange={e => setPlanInterval(e.target.value)}>
+                  <option value="monthly">Monthly</option>
+                  <option value="annually">Annually</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+              </div>
+              <Textarea placeholder="Features (one per line)" rows={3} value={planFeatures} onChange={e => setPlanFeatures(e.target.value)} />
+              <Button onClick={createPlan} className="w-full">Create Plan</Button>
+            </Card>
+            {plans.map(p => (
+              <Card key={p.id} className="p-3">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="font-bold text-sm">{p.name}</p>
+                    <p className="text-xs text-primary font-bold">₦{Number(p.price_ngn).toLocaleString()}/{p.interval}</p>
+                    {Array.isArray(p.features) && p.features.length > 0 && (
+                      <ul className="text-[10px] text-muted-foreground mt-1 list-disc pl-3">
+                        {p.features.map((f: string, i: number) => <li key={i}>{f}</li>)}
+                      </ul>
+                    )}
+                    <Badge className={`text-[7px] mt-1 ${p.is_active ? "bg-primary/10 text-primary" : "bg-muted"}`}>
+                      {p.is_active ? "Active" : "Inactive"}
+                    </Badge>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Button size="sm" variant="outline" className="text-[10px]" onClick={() => togglePlanActive(p.id, p.is_active)}>
+                      {p.is_active ? "Disable" : "Enable"}
+                    </Button>
+                    <Button size="sm" variant="destructive" className="text-[10px]" onClick={() => deletePlan(p.id)}>
+                      <Trash2 size={10} />
+                    </Button>
                   </div>
                 </div>
               </Card>
