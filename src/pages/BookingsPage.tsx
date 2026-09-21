@@ -297,13 +297,13 @@ const BookingsPage = () => {
                   </div>
                 )}
               </Card>
-    </>
             );
           })
         )}
       </div>
       <ThemedBottomNav />
     </div>
+    </>
   );
 };
 
