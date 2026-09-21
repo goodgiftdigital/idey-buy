@@ -120,7 +120,6 @@ const ChatRoom = () => {
                 </p>
               </div>
             </div>
-    </>
           );
         })}
         <div ref={bottomRef} />
@@ -140,6 +139,7 @@ const ChatRoom = () => {
         </Button>
       </div>
     </div>
+    </>
   );
 };
 

@@ -179,7 +179,6 @@ const PromoterProfile = () => {
                     </div>
                   </div>
                 </Card>
-    </>
               );
             })}
           </div>
@@ -226,6 +225,7 @@ const PromoterProfile = () => {
         onToggleSelect={() => { if (openGroup) toggleSelect(openGroup.id); }}
       />
     </div>
+    </>
   );
 };
 
